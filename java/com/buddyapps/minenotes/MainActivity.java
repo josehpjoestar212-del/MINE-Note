@@ -84,11 +84,21 @@ public class MainActivity extends Activity {
             pendingExportNoteId = savedInstanceState.getString("pendingExportNoteId");
             currentNoteId = savedInstanceState.getString("currentNoteId");
             currentNotebookId = savedInstanceState.getString("currentNotebookId");
+            currentScreen = savedInstanceState.getString("currentScreen", "notebooks");
             searchQuery = savedInstanceState.getString("searchQuery", "");
             showFavoritesOnly = savedInstanceState.getBoolean("showFavoritesOnly", false);
             viewMode = savedInstanceState.getBoolean("viewMode", false);
         }
 
+        buildUi(savedInstanceState == null);
+    }
+
+    /**
+     * Rebuilds the whole view tree with the active theme, then restores the right screen.
+     * Used on launch/recreation and, instead of recreate(), after appearance changes so
+     * the user keeps the current screen, open notebook, note and navigation state.
+     */
+    private void buildUi(boolean freshLaunch) {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         Ui.applyTheme(this, root, darkMode);
@@ -130,18 +140,40 @@ public class MainActivity extends Activity {
         root.addView(bottomBar);
 
         setContentView(root);
-        // Widget'tan gelen tıklamalar doğrudan ilgili notu/defteri açar.
-        Intent launch = getIntent();
-        String widgetNoteId = launch == null ? null : launch.getStringExtra(NotesWidgetProvider.EXTRA_OPEN_NOTE);
-        String widgetNotebookId = launch == null ? null : launch.getStringExtra(NotebooksWidgetProvider.EXTRA_OPEN_NOTEBOOK);
-        if (widgetNoteId != null && store.loadNote(widgetNoteId) != null) {
-            openNoteFromList(widgetNoteId);
-        } else if (widgetNotebookId != null && findNotebook(widgetNotebookId) != null) {
-            showNotes(widgetNotebookId);
-        } else if (currentNoteId != null && store.loadNote(currentNoteId) != null) {
-            openNote(currentNoteId);
-        } else if (currentNotebookId != null) {
-            showNotes(currentNotebookId);
+        if (freshLaunch) {
+            // Widget'tan gelen tıklamalar doğrudan ilgili notu/defteri açar.
+            Intent launch = getIntent();
+            String widgetNoteId = launch == null ? null : launch.getStringExtra(NotesWidgetProvider.EXTRA_OPEN_NOTE);
+            String widgetNotebookId = launch == null ? null : launch.getStringExtra(NotebooksWidgetProvider.EXTRA_OPEN_NOTEBOOK);
+            if (widgetNoteId != null && store.loadNote(widgetNoteId) != null) {
+                openNoteFromList(widgetNoteId);
+            } else if (widgetNotebookId != null && findNotebook(widgetNotebookId) != null) {
+                showNotes(widgetNotebookId);
+            } else if (currentNoteId != null && store.loadNote(currentNoteId) != null) {
+                openNote(currentNoteId);
+            } else if (currentNotebookId != null) {
+                showNotes(currentNotebookId);
+            } else {
+                showNotebooks();
+            }
+        } else {
+            restoreScreenState();
+        }
+    }
+
+    /** Bellekteki durum alanlarıyla kullanıcının kaldığı ekranı yeniden kurar. */
+    private void restoreScreenState() {
+        if ("editor".equals(currentScreen)) {
+            if (currentDoc != null) renderEditor();
+            else if (currentNoteId != null && store.loadNote(currentNoteId) != null) openNote(currentNoteId);
+            else showNotebooks();
+        } else if ("notes".equals(currentScreen)) {
+            if (currentNotebookId != null) showNotes(currentNotebookId);
+            else showNotebooks();
+        } else if ("settings".equals(currentScreen)) {
+            showSettings();
+        } else if ("trash".equals(currentScreen)) {
+            showTrash();
         } else {
             showNotebooks();
         }
@@ -157,6 +189,7 @@ public class MainActivity extends Activity {
         out.putString("pendingExportNoteId", pendingExportNoteId);
         out.putString("currentNoteId", currentDoc != null ? currentDoc.meta.id : currentNoteId);
         out.putString("currentNotebookId", currentNotebookId);
+        out.putString("currentScreen", currentScreen);
         out.putString("searchQuery", searchQuery);
         out.putBoolean("showFavoritesOnly", showFavoritesOnly);
         out.putBoolean("viewMode", viewMode);
@@ -822,6 +855,16 @@ public class MainActivity extends Activity {
     }
 
     // --- Settings ---
+    /** Sürümü tek kaynaktan (app.properties -> manifest -> PackageManager) okur. */
+    private String appVersionName() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return (v == null || v.isEmpty()) ? "?" : v;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     private void showSettings() {
         currentDoc = null; currentScreen = "settings";
         setToolbar("Ayarlar", "MINE Note");
@@ -830,7 +873,7 @@ public class MainActivity extends Activity {
 
         box.addView(sectionTitle("Görünüm"));
         final Switch dark = new Switch(this); dark.setText("Koyu tema"); dark.setChecked(darkMode);
-        dark.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean v){ darkMode=v; prefs.edit().putBoolean("dark",v).apply(); recreate(); }});
+        dark.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean v){ darkMode=v; prefs.edit().putBoolean("dark",v).apply(); saveNowIfDirty(); buildUi(false); }});
         box.addView(dark);
         final Switch adv = new Switch(this); adv.setText("Kapsamlı mod (gelişmiş araçlar)"); adv.setChecked(advancedMode);
         adv.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean v){ advancedMode=v; prefs.edit().putBoolean("advanced",v).apply(); Toast.makeText(MainActivity.this, v?"Kapsamlı mod açık":"Hızlı mod açık", Toast.LENGTH_SHORT).show(); }});
@@ -853,7 +896,7 @@ public class MainActivity extends Activity {
 
         box.addView(sectionTitle("Hakkında"));
         TextView about = new TextView(this);
-        about.setText("MINE Note v1.0.10\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 10+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
+        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 10+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
         about.setTextSize(12); about.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
         about.setOnLongClickListener(new View.OnLongClickListener(){ public boolean onLongClick(View v){ eggOnAboutLongPress(); return true; }});
         box.addView(about);
@@ -881,7 +924,8 @@ public class MainActivity extends Activity {
             Button b = Ui.expressivePillButton(this, (String) pset[1], bg, new Runnable(){ public void run(){
                 if (color == 0) prefs.edit().remove("accent_color").apply();
                 else prefs.edit().putInt("accent_color", color).apply();
-                recreate();
+                saveNowIfDirty();
+                buildUi(false);
             }});
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = dp(6);
@@ -905,10 +949,10 @@ public class MainActivity extends Activity {
     private void exportNoteMarkdown(String noteId) { pendingExportNoteId = noteId; createDoc("text/markdown", safeName(noteId)+".md", REQ_EXPORT_MD); }
     private void exportNoteHtml(String noteId) { pendingExportNoteId = noteId; createDoc("text/html", safeName(noteId)+".html", REQ_EXPORT_HTML); }
     private void exportNoteZip(String noteId) { pendingExportNoteId = noteId; createDoc("application/zip", safeName(noteId)+".zip", REQ_EXPORT_ZIP); }
-    private void exportAllJson() { pendingExportNoteId = "__all__"; createDoc("application/json", "notecraft-backup.json", REQ_EXPORT_JSON); }
+    private void exportAllJson() { pendingExportNoteId = "__all__"; createDoc("application/json", "mine-notes-backup.json", REQ_EXPORT_JSON); }
     private void importJson() { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); String[] mimes = new String[]{"application/json","text/plain","*/*"}; i.putExtra(Intent.EXTRA_MIME_TYPES, mimes); startActivityForResult(i, REQ_IMPORT_JSON); }
     private void importZip() { Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*"); String[] mimes = new String[]{"application/zip","application/x-zip-compressed","*/*"}; i.putExtra(Intent.EXTRA_MIME_TYPES, mimes); startActivityForResult(i, REQ_IMPORT_ZIP); }
-    private void exportAllZip() { pendingExportNoteId = "__allzip__"; createDoc("application/zip", "notecraft-backup.zip", REQ_EXPORT_BACKUP_ZIP); }
+    private void exportAllZip() { pendingExportNoteId = "__allzip__"; createDoc("application/zip", "mine-notes-backup.zip", REQ_EXPORT_BACKUP_ZIP); }
 
     private void createDoc(String mime, String name, int req) {
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -920,7 +964,7 @@ public class MainActivity extends Activity {
 
     private String safeName(String noteId) {
         Models.NoteDoc d = "__all__".equals(noteId) ? null : store.loadNote(noteId);
-        String base = d!=null ? d.meta.title : "notecraft";
+        String base = d!=null ? d.meta.title : "mine-note";
         base = base.replaceAll("[^a-zA-Z0-9._ -]","_").trim();
         if (base.isEmpty()) base = "note";
         return base;

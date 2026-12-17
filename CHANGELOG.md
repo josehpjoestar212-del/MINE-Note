@@ -1,5 +1,17 @@
 # Değişiklik Günlüğü
 
+## 1.0.11 (versionCode 12)
+- Hakkında ekranındaki sürüm bilgisi artık PackageManager'dan okunuyor; kurulu
+  sürümle birebir gösterilir (sabit "v1.0.9" metni kaldırıldı).
+- Görünüm ayarı değişince (koyu tema, vurgu rengi) ekran artık sıfırlanmıyor:
+  mevcut ekran, açık defter/not ve gezinme bağlamı korunur; `recreate()`
+  yerine yerinde görünüm yenileme (`buildUi` + `restoreScreenState`) kullanılır.
+- Yedek dosya adları marka standardına alındı: `mine-notes-backup.json` /
+  `mine-notes-backup.zip`; eski `notecraft-*` adlı yedeklerin içe aktarma
+  desteği korundu.
+- Gerçek cihazda doğrulandı: sürüm gösterimi, tema değişiminde ekranın
+  Ayarlar'da kalması ve dışa aktarma varsayılan adı.
+
 ## 1.0.10 (versionCode 11)
 - Marka: "MINE Notes" → "MINE Note" (görünen ad, uygulama içi metinler, dokümanlar).
 - Paket kimliği `com.buddyapps.minenotes` olarak korundu (karar: mevcut kurulum
