@@ -1,0 +1,13 @@
+# Derleme çıktıları
+build/
+*.apk
+*.idsig
+
+# IDE / işletim sistemi
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Yerel araç ayarları
+local.properties

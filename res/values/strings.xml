@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MINE Note</string>
+    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
+    <string name="widget_notebooks_label">MINE Note — Defterler</string>
+</resources>

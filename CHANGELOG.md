@@ -1,0 +1,57 @@
+# Değişiklik Günlüğü
+
+## 1.0.10 (versionCode 11)
+- Marka: "MINE Notes" → "MINE Note" (görünen ad, uygulama içi metinler, dokümanlar).
+- Paket kimliği `com.buddyapps.minenotes` olarak korundu (karar: mevcut kurulum
+  uyumluluğu için). Dahili tanımlayıcılar (`notecraft` veri klasörü, yedek formatı)
+  uyumluluk için korundu.
+- Açık kaynak hazırlığı: README.md, LICENSE (GPL-3.0), .gitignore, CHANGELOG.md.
+
+## 1.0.9 (versionCode 10)
+- Marka geçişi: "YOU NOTE" → "MINE Notes"; paket kimliği
+  `com.buddyapps.notecraft` → `com.buddyapps.minenotes`.
+- İkon dosyası `ic_mine_notes.xml` olarak yeniden adlandırıldı; açılış ekranı yoktur.
+
+## 1.0.8 (versionCode 9)
+- Çöp kutusu: silinen notlar 5 gün saklanır; not başına geri yükleme, onaylı
+  manuel temizleme, süre dolunca otomatik silme (uygulama açılışında).
+- Güvenli yetim ek temizliği: herhangi bir not JSON'u bozuksa temizlik iptal olur.
+- Türkçe duyarlı arama (`İ/ı`); yazım denetimi URL/e-posta/"1,000" bozmaz.
+- Uygunsuz içerikli sürpriz düğmesi ve ölü kod kaldırıldı.
+- `allowBackup=false`; `READ_EXTERNAL_STORAGE` kaldırıldı; ZIP içe aktarım
+  sayımı ve yol traversal koruması düzeltildi.
+
+## 1.0.7 (versionCode 8)
+- Metin/karşılaştırma bloklarının beyaz zemin sorunu düzeltildi (koyu temada okunur).
+
+## 1.0.6 (versionCode 7)
+- Minimum sürüm Android 10 (API 29).
+- Foto/video: "Görsel ekle" seçeneği fotoğraf ve video alıyor; video blokları
+  oynatıcıyla görüntülenir ve dışa aktarımda korunur.
+
+## 1.0.5 (versionCode 6)
+- Sayfa geçişleri ve listelere animasyon; üç easter egg; görsel cilalar.
+
+## 1.0.4 (versionCode 5)
+- Editör üst çubuğu sadeleştirildi (Bitir/Düzenle + "⋯" menüsü); metin alanı
+  doğrudan başlık altından başlar.
+
+## 1.0.3 (versionCode 4)
+- Editöre tek büyük "＋ İçerik ekle" düğmesi (4 büyük seçenek); metin bloğu alanı
+  büyütüldü; blok renkleri düzenleme modunda kart arka planına uygulanıyor.
+
+## 1.0.2 (versionCode 3)
+- Uygulama adı/simgesi "YOU NOTE" (bölmeli defter ikonu).
+- İki widget (seçili notlar / defterler); bloklara özel renk seçici;
+  düzenleme/izleme modu (açılış izlemede).
+
+## 1.0.1 (versionCode 2)
+- Kritik derleme ve içe aktarma hataları düzeltildi; atomik kayıt (tmp+rename),
+  kayıt hatası uyarısı, stream kapatma, büyük görsellerde örnekleme (OOM azaltma).
+- Material You 3 Expressive görünüm, dinamik/özel vurgu rengi, yazım denetimi,
+  ZIP yedek içe/dışa aktarma.
+
+## 1.0.0 (versionCode 1)
+- İlk sürüm: defter/not CRUD, blok tabanlı editör (metin, liste, tablo, çizim SVG,
+  grafik, karşılaştırma, bağlantı, görsel), JSON/MD/HTML/ZIP dışa aktarma,
+  JSON içe aktarma, koyu tema, otomatik kayıt.
