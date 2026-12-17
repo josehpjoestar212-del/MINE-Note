@@ -5,6 +5,12 @@ Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video ve bağl
 bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
 ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur (APK ~95 KB).
 
+## Proje Hakkında
+
+MINE Note, Android için geliştirilmiş hafif ve pratik bir not uygulamasıdır. Metin, liste, tablo, çizim, grafik, karşılaştırma ve fotoğraf/video gibi farklı içerikleri aynı not içinde bir araya getirebilir; hızlı ve kapsamlı kullanım seçenekleri sunar.
+
+Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Gereksiz bağımlılıklardan uzak, sade bir yapıda tasarlanmıştır; amacı, kullanıcının kendi notları üzerinde denetim sahibi olmasını kolaylaştırmaktır.
+
 ## Temel özellikler
 
 - **Karma içerik blokları**: paragraf, başlık, madde/numaralı/yapılacak listesi,
