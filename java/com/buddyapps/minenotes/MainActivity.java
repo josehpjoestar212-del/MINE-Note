@@ -7,12 +7,14 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -36,8 +38,10 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT_JSON = 106;
     private static final int REQ_IMPORT_ZIP = 107;
     private static final int REQ_EXPORT_BACKUP_ZIP = 108;
+    private static final int REQ_PICK_AUDIO = 109;
 
     private Store store;
+    private NoteAudioController audioController;
     private SharedPreferences prefs;
     private LinearLayout root;
     private FrameLayout content;
@@ -62,6 +66,7 @@ public class MainActivity extends Activity {
     private boolean dirty = false;
     private Models.Block pendingImageBlock = null;
     private String pendingExportNoteId = null;
+    private String pendingAudioNoteId = null;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,6 +74,7 @@ public class MainActivity extends Activity {
         darkMode = prefs.getBoolean("dark", false);
         advancedMode = prefs.getBoolean("advanced", false);
         store = new Store(this);
+        audioController = new NoteAudioController(this, store);
         store.purgeExpiredTrash();
         // Android 13+ (API 33): predictive back callback. Android 6-12 uses onBackPressed() below.
         // Reflection kullanılıyor: API 23-32 Dalvik doğrulamasında eksik sınıf hatası olmasın.
@@ -102,6 +108,7 @@ public class MainActivity extends Activity {
         // in-memory pending state. Restore it before onActivityResult is delivered.
         if (savedInstanceState != null) {
             pendingExportNoteId = savedInstanceState.getString("pendingExportNoteId");
+            pendingAudioNoteId = savedInstanceState.getString("pendingAudioNoteId");
             currentNoteId = savedInstanceState.getString("currentNoteId");
             currentNotebookId = savedInstanceState.getString("currentNotebookId");
             currentScreen = savedInstanceState.getString("currentScreen", "notebooks");
@@ -201,12 +208,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (audioController != null) audioController.onHostResume();
         refreshWidgets();
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putString("pendingExportNoteId", pendingExportNoteId);
+        out.putString("pendingAudioNoteId", pendingAudioNoteId);
         out.putString("currentNoteId", currentDoc != null ? currentDoc.meta.id : currentNoteId);
         out.putString("currentNotebookId", currentNotebookId);
         out.putString("currentScreen", currentScreen);
@@ -216,8 +225,20 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        super.onPause();
         saveNowIfDirty();
+        if (audioController != null) audioController.onHostPause();
+        saveNowIfDirty();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (audioController != null) audioController.release();
+        super.onDestroy();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (audioController != null) audioController.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     @Override public void onBackPressed() {
@@ -558,7 +579,7 @@ public class MainActivity extends Activity {
                 new Runnable(){ public void run(){ moveBlock(idx, -1); }},
                 new Runnable(){ public void run(){ moveBlock(idx, 1); }},
                 advancedMode, viewMode,
-                new Runnable(){ public void run(){ renderBlocks(blocksList); }});
+                new Runnable(){ public void run(){ renderBlocks(blocksList); }}, audioController);
             blocksList.addView(v);
             Expressive.animateListItem(v, i);
         }
@@ -586,15 +607,15 @@ public class MainActivity extends Activity {
         final AlertDialog[] dlg = new AlertDialog[1];
 
         LinearLayout row1 = new LinearLayout(this); row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.addView(bigAddChoice(pal, "📝", "Metin", "Yazı / başlık", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock("paragraph"); }}));
+        row1.addView(bigAddChoice(pal, "📝", "Metin", "Yazı / başlık", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.PARAGRAPH); }}));
         row1.addView(spaceH());
-        row1.addView(bigAddChoice(pal, "📊", "Tablo", "Satır & sütun", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock("table"); }}));
+        row1.addView(bigAddChoice(pal, "📊", "Tablo", "Satır & sütun", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.TABLE); }}));
         panel.addView(row1);
 
         LinearLayout row2 = new LinearLayout(this); row2.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         r2.topMargin = dp(10); row2.setLayoutParams(r2);
-        row2.addView(bigAddChoice(pal, "🎬", "Foto/video", "Fotoğraf veya video ekle", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock("image"); }}));
+        row2.addView(bigAddChoice(pal, "🎬", "Foto/video", "Fotoğraf veya video ekle", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); pickImage(); }}));
         row2.addView(spaceH());
         row2.addView(bigAddChoice(pal, "➕", "Diğer", "Liste, çizim, grafik…", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); showMoreBlockTypes(); }}));
         panel.addView(row2);
@@ -627,22 +648,175 @@ public class MainActivity extends Activity {
     private View spaceH() { View v = new View(this); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(10),1); v.setLayoutParams(lp); return v; }
 
     private void showMoreBlockTypes() {
-        final String[] labels = new String[]{"Başlık","Madde listesi","Numaralı liste","Yapılacaklar","Çizim","Grafik","Karşılaştırma","Bağlantı","Alıntı","Ayırıcı"};
-        final String[] types  = new String[]{"heading","bullets","numbered","todo","drawing","chart","comparison","link","quote","divider"};
-        new AlertDialog.Builder(this).setTitle("Diğer içerik türleri").setItems(labels, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){ addBlock(types[which]); }}).show();
+        List<BlockRegistry.Definition> definitions = BlockRegistry.more();
+        final String[] labels = new String[definitions.size()];
+        final String[] types = new String[definitions.size()];
+        for (int i = 0; i < definitions.size(); i++) {
+            labels[i] = definitions.get(i).label;
+            types[i] = definitions.get(i).id;
+        }
+        new AlertDialog.Builder(this).setTitle("Diğer içerik türleri").setItems(labels, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
+            if (BlockRegistry.AUDIO.equals(types[which])) showAudioSourceChooser();
+            else addBlock(types[which]);
+        }}).show();
     }
 
     private void addBlock(String type) {
         if (viewMode || currentDoc == null) return;
-        currentDoc.blocks.add(BlockEditor.createBlock(type));
+        currentDoc.blocks.add(BlockRegistry.create(type));
         dirty = true;
         renderEditor();
     }
 
+    private void showAudioSourceChooser() {
+        new AlertDialog.Builder(this).setTitle("Ses ekle")
+            .setItems(new String[]{"Ses kaydet", "Dosyadan ekle"}, new android.content.DialogInterface.OnClickListener() {
+                @Override public void onClick(android.content.DialogInterface d, int which) {
+                    if (which == 0) addBlock(BlockRegistry.AUDIO);
+                    else pickAudio();
+                }
+            }).show();
+    }
+
+    private void onAudioNoteChanged(Models.NoteDoc note) {
+        if (note == null) return;
+        if (currentDoc == note) {
+            dirty = true;
+            scheduleSave();
+        } else {
+            store.saveNote(note);
+        }
+    }
+
+    private void pickAudio() {
+        if (viewMode || currentDoc == null) return;
+        pendingAudioNoteId = currentDoc.meta.id;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "application/ogg", "application/x-flac", "application/flac"});
+        try {
+            startActivityForResult(intent, REQ_PICK_AUDIO);
+        } catch (ActivityNotFoundException e) {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+            fallback.setType("*/*");
+            startActivityForResult(fallback, REQ_PICK_AUDIO);
+        }
+    }
+
+    private void handlePickedAudio(Uri uri, int flags) throws Exception {
+        final String noteId = pendingAudioNoteId;
+        pendingAudioNoteId = null;
+        if (noteId == null) {
+            toast("Ses eklenecek not bulunamadı");
+            return;
+        }
+        String mime = getContentResolver().getType(uri);
+        if (mime != null && !isAudioMime(mime)) {
+            throw new IOException("Seçilen dosya ses dosyası değil");
+        }
+        String extension = extForAudio(mime, queryDisplayName(uri));
+        InputStream in = getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("Ses dosyası açılamadı");
+        final File file;
+        try {
+            file = store.importAttachment(in, extension);
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
+        }
+        takePersistableReadPermission(uri, flags);
+        audioController.validateAudio(file, new NoteAudioController.ValidationCallback() {
+            @Override public void onValid(File validFile, int durationMs) {
+                Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
+                        ? currentDoc : store.loadNote(noteId);
+                if (doc == null) {
+                    store.discardAttachment(validFile);
+                    toast("Not bulunamadı; ses dosyası eklenmedi");
+                    return;
+                }
+                Models.Block block = BlockRegistry.create(BlockRegistry.AUDIO);
+                try {
+                    block.data.put("name", validFile.getName());
+                    block.data.put("duration", durationMs);
+                    block.data.put("source", "file");
+                } catch (Exception ignored) {}
+                doc.blocks.add(block);
+                onAudioNoteChanged(doc);
+                if (currentDoc == doc) renderEditor();
+                toast("Ses dosyası eklendi");
+            }
+            @Override public void onInvalid(String message) {
+                store.discardAttachment(file);
+                toast(message);
+            }
+        });
+    }
+
+    private String queryDisplayName(Uri uri) {
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) return cursor.getString(index);
+            }
+        } catch (Exception ignored) {} finally {
+            if (cursor != null) cursor.close();
+        }
+        return null;
+    }
+
+    private static String extForAudio(String mime, String displayName) {
+        String name = displayName == null ? "" : displayName.toLowerCase(Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        if (dot >= 0 && dot + 1 < name.length()) {
+            String ext = name.substring(dot + 1).replaceAll("[^a-z0-9]", "");
+            if (isAudioExtension(ext)) return ext;
+        }
+        if (mime != null) {
+            String sub = mime.toLowerCase(Locale.ROOT);
+            if (sub.contains("mpeg") || sub.contains("mp3")) return "mp3";
+            if (sub.contains("mp4") || sub.contains("m4a")) return "m4a";
+            if (sub.contains("wav")) return "wav";
+            if (sub.contains("ogg")) return "ogg";
+            if (sub.contains("opus")) return "opus";
+            if (sub.contains("flac")) return "flac";
+            if (sub.contains("aac")) return "aac";
+        }
+        return "audio";
+    }
+
+    private static boolean isAudioMime(String mime) {
+        String value = mime.toLowerCase(Locale.ROOT);
+        return value.startsWith("audio/") || "application/ogg".equals(value)
+                || "application/x-flac".equals(value) || "application/flac".equals(value);
+    }
+
+    private static boolean isAudioExtension(String ext) {
+        return "mp3".equals(ext) || "m4a".equals(ext) || "aac".equals(ext) || "wav".equals(ext)
+                || "ogg".equals(ext) || "opus".equals(ext) || "flac".equals(ext)
+                || "3gp".equals(ext) || "amr".equals(ext) || "webm".equals(ext);
+    }
+
+    private void takePersistableReadPermission(Uri uri, int flags) {
+        try {
+            if ((flags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) == 0) return;
+            int readFlag = flags & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if (readFlag != 0) getContentResolver().takePersistableUriPermission(uri, readFlag);
+        } catch (Exception ignored) {
+            // Kalıcı özel kopya zaten saklandığı için URI izni zorunlu değildir.
+        }
+    }
+
     private void confirmDeleteBlock(final int idx) {
         if (viewMode || currentDoc == null || idx < 0 || idx >= currentDoc.blocks.size()) return;
+        if (audioController != null && audioController.isRecording(currentDoc.blocks.get(idx))) {
+            toast("Önce kaydı durdurun veya vazgeçin");
+            return;
+        }
         new AlertDialog.Builder(this).setTitle("Bloğu sil").setMessage("Bu blok silinsin mi?")
-            .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ if (idx>=0 && idx<currentDoc.blocks.size()){ currentDoc.blocks.remove(idx); dirty=true; renderEditor(); } }})
+            .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ if (idx>=0 && idx<currentDoc.blocks.size()){ currentDoc.blocks.remove(idx); dirty=true; saveNowIfDirty(); store.cleanupOrphanAttachments(); renderEditor(); } }})
             .setNegativeButton("İptal", null).show();
     }
 
@@ -691,15 +865,7 @@ public class MainActivity extends Activity {
     private String notePlainText() {
         if (currentDoc == null) return "";
         StringBuilder sb = new StringBuilder();
-        for (Models.Block b: currentDoc.blocks) {
-            String t = b.data.optString("text","");
-            if (!t.isEmpty()) sb.append(t).append("\n");
-            JSONArray items = b.data.optJSONArray("items");
-            if (items != null) for (int i=0;i<items.length();i++) {
-                Object it = items.opt(i);
-                sb.append(it instanceof JSONObject ? ((JSONObject)it).optString("text","") : String.valueOf(it)).append("\n");
-            }
-        }
+        for (Models.Block b: currentDoc.blocks) sb.append(BlockRegistry.plainText(b));
         return sb.toString();
     }
     private void showSpellCheck() {
@@ -712,8 +878,9 @@ public class MainActivity extends Activity {
             .setMessage("Boşluk ve noktalama gibi güvenli düzeltmeler uygulanacak. Türkçe karakter dönüşümü yapılmaz. Devam edilsin mi?")
             .setPositiveButton("Uygula", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){
                 for (Models.Block b: currentDoc.blocks) {
-                    String key = ("heading".equals(b.type)||"paragraph".equals(b.type)||"quote".equals(b.type))?"text":null;
-                    if (key != null) { try { b.data.put(key, SpellCheck.applySafeFixes(b.data.optString(key,""))); } catch(Exception e){} }
+                    if (BlockRegistry.hasText(b)) {
+                        try { b.data.put("text", SpellCheck.applySafeFixes(b.data.optString("text",""))); } catch(Exception e){}
+                    }
                     JSONArray items = b.data.optJSONArray("items");
                     if (items != null) for(int i=0;i<items.length();i++) {
                         Object it=items.opt(i);
@@ -916,7 +1083,7 @@ public class MainActivity extends Activity {
 
         box.addView(sectionTitle("Hakkında"));
         TextView about = new TextView(this);
-        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
+        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, ses, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
         about.setTextSize(12); about.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
         about.setOnLongClickListener(new View.OnLongClickListener(){ public boolean onLongClick(View v){ eggOnAboutLongPress(); return true; }});
         box.addView(about);
@@ -992,12 +1159,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null) return;
+        if (resultCode != RESULT_OK || data == null) {
+            if (requestCode == REQ_PICK_AUDIO) pendingAudioNoteId = null;
+            if (requestCode == REQ_PICK_IMAGE) pendingImageBlock = null;
+            return;
+        }
         Uri uri = data.getData();
-        if (uri == null) return;
+        if (uri == null) {
+            if (requestCode == REQ_PICK_AUDIO) pendingAudioNoteId = null;
+            if (requestCode == REQ_PICK_IMAGE) pendingImageBlock = null;
+            return;
+        }
         try {
             if (requestCode == REQ_PICK_IMAGE) {
-                handlePickedImage(uri);
+                handlePickedImage(uri, data.getFlags());
+            } else if (requestCode == REQ_PICK_AUDIO) {
+                handlePickedAudio(uri, data.getFlags());
             } else if (requestCode == REQ_EXPORT_JSON) {
                 String payload = "__all__".equals(pendingExportNoteId) ? buildAllJson() : buildNoteJson(pendingExportNoteId);
                 writeUri(uri, payload.getBytes("UTF-8"));
@@ -1026,18 +1203,25 @@ public class MainActivity extends Activity {
 
     /** Fotoğraf ve video aynı seçiciyle eklenir; blok türü geriye uyumluluk için "image" kalır. */
     private void pickImage() {
+        if (viewMode || currentDoc == null) return;
+        pendingImageBlock = null;
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
         i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
         try {
             startActivityForResult(i, REQ_PICK_IMAGE);
-        } catch (ActivityNotFoundException e) {
-            // Eski cihazlarda MIME filtresi desteklenmezse görsel seçiciye düş.
+        } catch (ActivityNotFoundException | SecurityException e) {
+            // Eski cihazlarda OPEN_DOCUMENT veya çoklu MIME filtresi desteklenmeyebilir.
             Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
             fallback.addCategory(Intent.CATEGORY_OPENABLE);
-            fallback.setType("image/*");
-            startActivityForResult(fallback, REQ_PICK_IMAGE);
+            fallback.setType("*/*");
+            fallback.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+            try {
+                startActivityForResult(fallback, REQ_PICK_IMAGE);
+            } catch (ActivityNotFoundException | SecurityException fallbackError) {
+                toast("Fotoğraf/video seçici açılamadı");
+            }
         }
     }
 
@@ -1056,22 +1240,69 @@ public class MainActivity extends Activity {
         }
         if (sb.length() == 0) return fallback;
         String e = sb.toString();
-        if ("jpg".equals(e) || "png".equals(e) || "webp".equals(e) || "gif".equals(e)
-                || "bmp".equals(e) || "mp4".equals(e) || "webm".equals(e) || "3gp".equals(e)
-                || "mkv".equals(e) || "mov".equals(e)) return e;
+        if (isSupportedMediaExtension(e)) return e;
         return fallback;
     }
 
-    private void handlePickedImage(Uri uri) throws Exception {
+    private static boolean isImageExtension(String ext) {
+        return "jpg".equals(ext) || "jpeg".equals(ext) || "png".equals(ext) || "webp".equals(ext)
+                || "gif".equals(ext) || "bmp".equals(ext);
+    }
+
+    private static boolean isVideoExtension(String ext) {
+        return "mp4".equals(ext) || "webm".equals(ext) || "3gp".equals(ext)
+                || "mkv".equals(ext) || "mov".equals(ext) || "mpeg".equals(ext)
+                || "mpg".equals(ext) || "avi".equals(ext);
+    }
+
+    private static boolean isSupportedMediaExtension(String ext) {
+        return isImageExtension(ext) || isVideoExtension(ext);
+    }
+
+    private static String extensionOf(String displayName) {
+        if (displayName == null) return "";
+        String name = displayName.toLowerCase(Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot + 1 >= name.length()) return "";
+        return name.substring(dot + 1).replaceAll("[^a-z0-9]", "");
+    }
+
+    private static boolean isVideoMedia(String mime, String displayName) {
+        String type = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
+        if (type.startsWith("video/")) return true;
+        if (type.startsWith("image/")) return false;
+        return isVideoExtension(extensionOf(displayName));
+    }
+
+    private static String extForMedia(String mime, String displayName, boolean video) {
+        String type = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
+        if (!type.startsWith("image/") && !type.startsWith("video/")) {
+            String candidate = extensionOf(displayName);
+            if (isSupportedMediaExtension(candidate)) return candidate;
+        }
+        return extForMime(mime, video ? "mp4" : "jpg");
+    }
+
+    private void handlePickedImage(Uri uri, int flags) throws Exception {
+        if (currentDoc == null || viewMode) {
+            toast("Medya eklenecek not bulunamadı");
+            return;
+        }
+        String type = getContentResolver().getType(uri);
+        String displayName = queryDisplayName(uri);
+        boolean video = isVideoMedia(type, displayName);
+        String ext = extForMedia(type, displayName, video);
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) throw new IOException("Dosya açılamadı");
-        String type = getContentResolver().getType(uri);
-        boolean video = type != null && type.toLowerCase(Locale.ROOT).startsWith("video/");
-        String ext = extForMime(type, video ? "mp4" : "jpg");
         File f;
         try { f = store.importAttachment(in, ext); } finally { try { in.close(); } catch (Exception ignored) {} }
-        if (currentDoc == null) return;
-        Models.Block b = pendingImageBlock != null ? pendingImageBlock : BlockEditor.createBlock("image");
+        takePersistableReadPermission(uri, flags);
+        if (currentDoc == null) {
+            store.discardAttachment(f);
+            toast("Medya eklenecek not bulunamadı");
+            return;
+        }
+        Models.Block b = pendingImageBlock != null ? pendingImageBlock : BlockRegistry.create(BlockRegistry.IMAGE);
         try {
             b.data.put("name", f.getName());
             b.data.put("kind", video ? "video" : "image");
@@ -1108,7 +1339,36 @@ public class MainActivity extends Activity {
         return root.toString(2);
     }
 
+    /** Depolama sağlayıcısı MIME tipini yanlış verebildiği için ZIP imzasına bak. */
+    private boolean isZipUri(Uri uri) {
+        InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) return false;
+            byte[] header = new byte[4];
+            int offset = 0;
+            while (offset < header.length) {
+                int read = in.read(header, offset, header.length - offset);
+                if (read <= 0) break;
+                offset += read;
+            }
+            return offset == 4 && header[0] == 0x50 && header[1] == 0x4b
+                    && ((header[2] == 0x03 && header[3] == 0x04)
+                    || (header[2] == 0x05 && header[3] == 0x06)
+                    || (header[2] == 0x07 && header[3] == 0x08));
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (in != null) try { in.close(); } catch (Exception ignored) {}
+        }
+    }
+
     private void importJsonUri(Uri uri) throws Exception {
+        // Defter ekranındaki genel içe aktarma hem JSON hem ZIP kabul eder.
+        if (isZipUri(uri)) {
+            importZipUri(uri);
+            return;
+        }
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) throw new IOException("Dosya açılamadı");
         ByteArrayOutputStream bos = new ByteArrayOutputStream(); byte[] buf=new byte[8192]; int r; while((r=in.read(buf))!=-1) bos.write(buf,0,r); in.close();
@@ -1146,35 +1406,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append("# ").append(d.meta.title).append("\n\n");
         if (!d.meta.tags.isEmpty()) { sb.append("Etiketler: ").append(joinTags(d.meta.tags)).append("\n\n"); }
-        for (Models.Block b : d.blocks) {
-            if ("heading".equals(b.type)) { int lvl=b.data.optInt("level",2); for(int i=0;i<lvl;i++) sb.append('#'); sb.append(' ').append(b.data.optString("text","")).append("\n\n"); }
-            else if ("paragraph".equals(b.type)) sb.append(b.data.optString("text","")).append("\n\n");
-            else if ("quote".equals(b.type)) sb.append("> ").append(b.data.optString("text","").replace("\n","\n> ")).append("\n\n");
-            else if ("bullets".equals(b.type)) { JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++) sb.append("- ").append(items.optString(i,"")).append("\n"); sb.append("\n"); }
-            else if ("numbered".equals(b.type)) { JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++) sb.append(i+1).append(". ").append(items.optString(i,"")).append("\n"); sb.append("\n"); }
-            else if ("todo".equals(b.type)) { JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++){ JSONObject it=items.optJSONObject(i); boolean c=it!=null&&it.optBoolean("checked",false); String t=it!=null?it.optString("text",""):items.optString(i,""); sb.append("- [").append(c?"x":" ").append("] ").append(t).append("\n"); } sb.append("\n"); }
-            else if ("table".equals(b.type) || "comparison".equals(b.type)) {
-                JSONArray rows = b.data.optJSONArray("rows"); JSONArray cols = b.data.optJSONArray("columns");
-                if ("comparison".equals(b.type) && cols!=null) { rows = prependRow(cols, rows); }
-                if (rows!=null && rows.length()>0) {
-                    JSONArray header = rows.optJSONArray(0);
-                    if (header!=null) { sb.append("| "); for(int c=0;c<header.length();c++) sb.append(header.optString(c,"")).append(" | "); sb.append("\n| "); for(int c=0;c<header.length();c++) sb.append("--- | "); sb.append("\n"); }
-                    for(int r=1;r<rows.length();r++){ JSONArray row=rows.optJSONArray(r); if(row==null) continue; sb.append("| "); for(int c=0;c<row.length();c++) sb.append(row.optString(c,"")).append(" | "); sb.append("\n"); }
-                    sb.append("\n");
-                }
-            } else if ("image".equals(b.type)) {
-                String name=b.data.optString("name",""); String cap=b.data.optString("caption","");
-                if ("video".equals(b.data.optString("kind",""))) {
-                    sb.append("[").append(cap.isEmpty()?"Video":cap).append("](attachments/").append(name).append(")\n\n");
-                } else {
-                    sb.append("![").append(cap).append("](attachments/").append(name).append(")\n\n");
-                }
-            }
-            else if ("drawing".equals(b.type)) { sb.append("[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]\n\n```svg\n").append(b.data.optString("svg","")).append("\n```\n\n"); }
-            else if ("chart".equals(b.type)) { sb.append("### ").append(b.data.optString("title","Grafik")).append(" (").append(b.data.optString("chartType","bar")).append(")\n\n"); sb.append("- Etiketler: ").append(joinJsonArray(b.data.optJSONArray("labels"))).append("\n- Değerler: ").append(joinJsonArray(b.data.optJSONArray("values"))).append("\n\n"); }
-            else if ("link".equals(b.type)) { sb.append("[").append(b.data.optString("title",b.data.optString("url","link"))).append("](").append(b.data.optString("url","")).append(")\n\n"); }
-            else if ("divider".equals(b.type)) { sb.append("---\n\n"); }
-        }
+        for (Models.Block b : d.blocks) sb.append(BlockCodec.toMarkdown(b));
         return sb.toString();
     }
 
@@ -1187,26 +1419,7 @@ public class MainActivity extends Activity {
         sb.append("<h1>").append(esc(d.meta.title)).append("</h1>");
         if (!d.meta.tags.isEmpty()) sb.append("<div class='meta'>Etiketler: ").append(esc(joinTags(d.meta.tags))).append("</div>");
         for (Models.Block b: d.blocks) {
-            sb.append("<div class='block'>");
-            if ("heading".equals(b.type)) { int lvl=Math.max(1,Math.min(3,b.data.optInt("level",2))); sb.append("<h").append(lvl).append(">").append(esc(b.data.optString("text",""))).append("</h").append(lvl).append(">"); }
-            else if ("paragraph".equals(b.type)) sb.append("<p>").append(esc(b.data.optString("text","")).replace("\n","<br>")).append("</p>");
-            else if ("quote".equals(b.type)) sb.append("<blockquote>").append(esc(b.data.optString("text",""))).append("</blockquote>");
-            else if ("bullets".equals(b.type)) { sb.append("<ul>"); JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++) sb.append("<li>").append(esc(items.optString(i,""))).append("</li>"); sb.append("</ul>"); }
-            else if ("numbered".equals(b.type)) { sb.append("<ol>"); JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++) sb.append("<li>").append(esc(items.optString(i,""))).append("</li>"); sb.append("</ol>"); }
-            else if ("todo".equals(b.type)) { sb.append("<ul>"); JSONArray items=b.data.optJSONArray("items"); if(items!=null) for(int i=0;i<items.length();i++){ JSONObject it=items.optJSONObject(i); boolean c=it!=null&&it.optBoolean("checked",false); String t=it!=null?it.optString("text",""):items.optString(i,""); sb.append("<li>").append(c?"☑ ":"☐ ").append(esc(t)).append("</li>"); } sb.append("</ul>"); }
-            else if ("table".equals(b.type) || "comparison".equals(b.type)) {
-                JSONArray rows=b.data.optJSONArray("rows"); JSONArray cols=b.data.optJSONArray("columns"); if("comparison".equals(b.type)&&cols!=null) rows=prependRow(cols,rows);
-                sb.append("<table>"); if(rows!=null) for(int r=0;r<rows.length();r++){ JSONArray row=rows.optJSONArray(r); if(row==null) continue; sb.append("<tr>"); for(int c=0;c<row.length();c++){ sb.append(r==0?"<th>":"<td>").append(esc(row.optString(c,""))).append(r==0?"</th>":"</td>"); } sb.append("</tr>"); } sb.append("</table>");
-            } else if ("image".equals(b.type)) {
-                String name=b.data.optString("name","");
-                boolean vid = "video".equals(b.data.optString("kind",""));
-                sb.append("<figure><div>").append(vid?"Video: ":"Görsel: ").append(esc(name)).append("</div><figcaption>").append(esc(b.data.optString("caption",""))).append("</figcaption></figure>");
-            }
-            else if ("drawing".equals(b.type)) { sb.append(b.data.optString("svg","<div>[Çizim]</div>")); }
-            else if ("chart".equals(b.type)) { sb.append("<h3>").append(esc(b.data.optString("title","Grafik"))).append("</h3><p>Tür: ").append(esc(b.data.optString("chartType","bar"))).append("</p><p>Etiketler: ").append(esc(joinJsonArray(b.data.optJSONArray("labels")))).append("</p><p>Değerler: ").append(esc(joinJsonArray(b.data.optJSONArray("values")))).append("</p>"); }
-            else if ("link".equals(b.type)) { String u=b.data.optString("url",""); sb.append("<p><a href='").append(esc(u)).append("'>").append(esc(b.data.optString("title",u))).append("</a></p>"); }
-            else if ("divider".equals(b.type)) sb.append("<hr/>");
-            sb.append("</div>");
+            sb.append("<div class='block'>").append(BlockCodec.toHtml(b)).append("</div>");
         }
         sb.append("</body></html>");
         return sb.toString();
@@ -1221,15 +1434,18 @@ public class MainActivity extends Activity {
             putZip(zos, "note.json", d.toJson().toString(2).getBytes("UTF-8"));
             putZip(zos, "note.md", buildMarkdown(noteId).getBytes("UTF-8"));
             putZip(zos, "note.html", buildHtml(noteId).getBytes("UTF-8"));
+            Set<String> writtenAttachments = new HashSet<String>();
             for (Models.Block b : d.blocks) {
-                if ("image".equals(b.type)) {
-                    String name = b.data.optString("name",""); if (name.isEmpty()) continue;
+                String name = BlockRegistry.attachmentName(b);
+                if (name != null && !name.isEmpty()) {
                     File f = store.attachmentFile(name); if (!f.exists()) continue;
-                    zos.putNextEntry(new ZipEntry("attachments/" + name));
+                    String entryName = "attachments/" + f.getName();
+                    if (!writtenAttachments.add(entryName)) continue;
+                    zos.putNextEntry(new ZipEntry(entryName));
                     FileInputStream fis = new FileInputStream(f);
                     try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) zos.write(buf,0,r); } finally { try{fis.close();}catch(Exception ignored){} }
                     zos.closeEntry();
-                } else if ("drawing".equals(b.type)) {
+                } else if (BlockRegistry.isDrawing(b)) {
                     String svg = b.data.optString("svg",""); if (!svg.isEmpty()) putZip(zos, "drawings/" + b.id + ".svg", svg.getBytes("UTF-8"));
                 }
             }
@@ -1258,7 +1474,7 @@ public class MainActivity extends Activity {
             File[] atts = attDir.listFiles();
             if (atts != null) {
                 for (File f: atts) {
-                    if (f.isFile()) {
+                    if (f.isFile() && !f.getName().endsWith(".tmp")) {
                         zos.putNextEntry(new ZipEntry("attachments/" + f.getName()));
                         FileInputStream fis = new FileInputStream(f);
                         try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) zos.write(buf,0,r); } finally { try{fis.close();}catch(Exception ignored){} }
@@ -1306,6 +1522,7 @@ public class MainActivity extends Activity {
             if (!backup.exists()) throw new IOException("ZIP içinde yedek JSON bulunamadı");
             String text = readFileText(backup);
             JSONObject o = new JSONObject(text);
+            Map<String, String> attachmentMap = importAttachments(tmpDir);
             int imported = 0;
             // mevcut not id'leri: tekrar import'ta çoğaltma yapmayız (idempotent)
             Set<String> existingIds = new HashSet<String>();
@@ -1323,31 +1540,58 @@ public class MainActivity extends Activity {
                     JSONObject no=notes.optJSONObject(i); if(no==null) continue;
                     Models.NoteDoc d=Models.NoteDoc.fromJson(no);
                     if (existingIds.contains(d.meta.id)) continue; // aynı yedeği tekrar yüklemek çoğaltmaz
+                    remapAttachments(d, attachmentMap);
                     if (store.saveNote(d)) imported++;
                 } }
             } else if ("notecraft-note-v1".equals(o.optString("format")) || o.has("meta")) {
                 Models.NoteDoc d = Models.NoteDoc.fromJson(o); d.meta.id = Models.uid(); d.meta.title = d.meta.title + " (içe aktarıldı)";
+                remapAttachments(d, attachmentMap);
                 if (store.saveNote(d)) imported=1;
             } else {
                 throw new IOException("Tanınmayan yedek formatı");
-            }
-            // copy attachments
-            File att = new File(tmpDir, "attachments");
-            if (att.exists() && att.isDirectory()) {
-                File[] afs = att.listFiles();
-                if (afs != null) {
-                    for (File af: afs) {
-                        if (!af.isFile()) continue;
-                        File dest = store.attachmentFile(af.getName());
-                        if (!dest.exists()) copyFileSimple(af, dest);
-                    }
-                }
             }
             toast(imported + " not ZIP'ten içe aktarıldı");
             showNotebooks();
         } finally {
             try { in.close(); } catch (Exception ignored) {}
             deleteRecursive(tmpDir);
+        }
+    }
+
+    private Map<String, String> importAttachments(File tmpDir) throws Exception {
+        Map<String, String> map = new HashMap<String, String>();
+        File att = new File(tmpDir, "attachments");
+        if (!att.exists() || !att.isDirectory()) return map;
+        File[] files = att.listFiles();
+        if (files == null) return map;
+        for (File source : files) {
+            if (!source.isFile() || source.getName().endsWith(".tmp")) continue;
+            String sourceName = source.getName();
+            String safeName = Store.safeAttachmentName(sourceName);
+            File destination = store.attachmentFile(safeName);
+            if (destination.exists()) {
+                String extension = "";
+                int dot = safeName.lastIndexOf('.');
+                if (dot >= 0 && dot + 1 < safeName.length()) extension = safeName.substring(dot + 1);
+                destination = store.attachmentFile("att_" + Models.uid() + (extension.isEmpty() ? "" : "." + extension));
+            }
+            copyFileSimple(source, destination);
+            map.put(sourceName, destination.getName());
+            map.put(safeName, destination.getName());
+        }
+        return map;
+    }
+
+    private void remapAttachments(Models.NoteDoc doc, Map<String, String> map) {
+        if (doc == null || map == null || map.isEmpty()) return;
+        for (Models.Block block : doc.blocks) {
+            String name = BlockRegistry.attachmentName(block);
+            if (name == null || name.isEmpty()) continue;
+            String replacement = map.get(name);
+            if (replacement == null) replacement = map.get(Store.safeAttachmentName(name));
+            if (replacement != null) {
+                try { block.data.put("name", replacement); } catch (Exception ignored) {}
+            }
         }
     }
 
@@ -1369,11 +1613,6 @@ public class MainActivity extends Activity {
         f.delete();
     }
 
-    private static JSONArray prependRow(JSONArray cols, JSONArray rows) {
-        JSONArray out = new JSONArray(); out.put(cols);
-        if (rows != null) for(int i=0;i<rows.length();i++) out.put(rows.opt(i));
-        return out;
-    }
     // --- UI utils ---
     private LinearLayout card() {
         Ui.Palette p = Ui.palette(this, darkMode);
@@ -1414,7 +1653,6 @@ public class MainActivity extends Activity {
     private String formatDate(long ms) { java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()); return f.format(new java.util.Date(ms)); }
     private String joinTags(List<String> tags) { StringBuilder sb=new StringBuilder(); for(int i=0;i<tags.size();i++){ if(i>0) sb.append(", "); sb.append(tags.get(i)); } return sb.toString(); }
     private List<String> parseTags(String s) { List<String> out=new ArrayList<String>(); if(s==null) return out; for(String p: s.split(",")){ String t=p.trim(); if(!t.isEmpty() && !out.contains(t)) out.add(t);} return out; }
-    private String joinJsonArray(JSONArray arr) { if(arr==null) return ""; StringBuilder sb=new StringBuilder(); for(int i=0;i<arr.length();i++){ if(i>0) sb.append(", "); sb.append(String.valueOf(arr.opt(i))); } return sb.toString(); }
     private TextWatcher simpleWatcher(final Runnable fn) { return new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ fn.run(); }}; }
     private String esc(String s){ if(s==null) return ""; return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;"); }
 }

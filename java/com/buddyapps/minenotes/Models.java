@@ -62,7 +62,7 @@ public class Models {
 
     public static class Block {
         public String id = uid();
-        public String type = "paragraph"; // paragraph, heading, bullets, numbered, todo, quote, table, image, drawing, chart, comparison, link, divider
+        public String type = "paragraph"; // paragraph, heading, bullets, numbered, todo, quote, table, image, audio, drawing, chart, comparison, link, divider
         public JSONObject data = new JSONObject();
         /** Blok arka plan rengi (hex, örn "#FFE1BEE7"). Boş = tema varsayılanı. Uygulama vurgu renginden bağımsızdır. */
         public String color = "";

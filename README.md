@@ -1,9 +1,9 @@
 # MINE Note
 
 Android için hafif, çevrimdışı çalışan, blok tabanlı bir not uygulaması.
-Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video ve bağlantı
+Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video, ses ve bağlantı
 bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
-ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur (APK ~95 KB).
+ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur (APK ~111 KB).
 
 ## Proje Hakkında
 
@@ -16,6 +16,9 @@ Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Ge
 - **Karma içerik blokları**: paragraf, başlık, madde/numaralı/yapılacak listesi,
   alıntı, tablo, karşılaştırma, bağlantı, ayırıcı, fotoğraf/video, çizim (SVG),
   grafik (çubuk/çizgi/pasta) — hepsi aynı notta sıralanabilir ve taşınabilir.
+- **Ses özellikleri**: sistem konuşma tanıma ile sesli yazma, manuel ses kaydı,
+  kompakt oynatıcı/seek ve SAF ile ses dosyası ekleme.
+- **Medya seçimi**: SAF ile fotoğraf/video seçimi ve kalıcı ek kopyası.
 - **Düzenleme / izleme modu**: not izleme modunda açılır; kaydedince izlemeye
   döner. İzleme modunda bloklar taşınamaz ve kendi renkleriyle gösterilmez.
 - **Blok renkleri**: her blok için uygulama vurgu renginden bağımsız arka plan rengi.
@@ -33,12 +36,13 @@ Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Ge
 
 ## Desteklenen Android sürümleri
 
-- En düşük: Android 10 (API 29) — Hedef SDK: 36.
+- En düşük: Android 6 (API 23) — Hedef SDK: 36.
+- Android 6–17 uyumluluğu hedeflenir; gerçek cihaz doğrulaması Android 16 ile sınırlıdır.
 
 ## Kurulum
 
 1. [Releases](../../releases) sayfasından en son APK'yı indirin
-   (örn. `MINE-Note-v1.0.10.apk`).
+   (örn. `MINE-Note-v2.2.0-beta.apk`).
 2. APK'yı açın; Android "bilinmeyen kaynak" uyarısı verirse bu dosyaya özel
    olarak kurulum izni verin.
 
@@ -66,21 +70,24 @@ kaynak `java/`, kaynaklar `res/` klasörlerindedir.
 
 ## Gizlilik yaklaşımı
 
-- Uygulama Android izinlerinden **hiçbirini istemez** (INTERNET dahil); ağ
-  bağlantısı kuran kod yoktur. Bağlantı blokları yalnızca kullanıcının tarayıcısını
-  açar (`ACTION_VIEW`).
+- Mikrofon kaydı ve sesli yazma için yalnızca `RECORD_AUDIO` runtime izni istenir;
+  geniş depolama izni istenmez. Medya ve ses dosyaları SAF ile seçilir.
+- Sesli yazma cihazın sistem konuşma hizmetini kullanır. Çevrimdışı dil paketi
+  yoksa varsayılan servis çevrimiçi çalışabilir; bu durumda ağ kullanılır.
 - Üçüncü taraf SDK, analiz/telemetri/reklam kütüphanesi içermez (projede hiç
   harici bağımlılık yoktur).
-- Tüm veriler uygulamanın özel, cihaz içi depolama alanındadır; `allowBackup=false`
-  ile sistem yedeklerine dahil edilmez.
+- Notlar ve ekler uygulamanın özel, cihaz içi depolama alanındadır;
+  `allowBackup=false` ile sistem yedeklerine dahil edilmez.
 - Kaynak kodda API anahtarı, parola veya kişisel bilgi bulunmadığı bağımsız
   taramayla doğrulanmıştır.
 
 ## Bilinen sınırlamalar
 
 - Android 15/16'da kenardan kenara ekran (edge-to-edge) boşluk yönetimi tam değildir.
-- Tahmin edici geri hareket (predictive back) için modern callback kullanılmaz;
-  klasik `onBackPressed` çalışır.
+- Predictive back API 33+ reflection ile kayıtlıdır; API 23–32 klasik
+  `onBackPressed()` akışı kullanılır.
+- Sesli yazma çevrimdışı desteği cihazın konuşma servisine ve dil paketlerine bağlıdır.
+- Android 6–15/17 ve farklı dosya yöneticilerinde tam test matrisi yoktur.
 - Yazım denetimi kural tabanlıdır; sözlük/nöral model içermez.
 - Proje Gradle/Android Studio proje yapısı değildir; kendi derleme betiğiyle üretilir.
 - Dahili klasör/tanımlayıcı adları (veri klasörü `notecraft/`, yedek formatı

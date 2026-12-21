@@ -1,5 +1,21 @@
 # Değişiklik Günlüğü
 
+## 2.2.0 (versionCode 21)
+- Blok metadata ve Markdown/HTML kodlama merkezi `BlockRegistry` / `BlockCodec`
+  üzerinden yönetiliyor; ses bloğu ve ek dosya işlemleri bu yapıya eklendi.
+- Sistem konuşma tanıma ile sesli yazma, manuel ses kaydı, kompakt oynatıcı,
+  duraklatma/seek ve SAF ile ses dosyası ekleme eklendi.
+- Fotoğraf/video seçici gerçekten açılarak SAF ile kalıcı medya ekleme sağlandı;
+  URI izni ve eski cihaz fallback'i düzeltildi.
+- Genel içe aktarmada ZIP imza algılaması eklendi.
+- `minSdk=23`, `targetSdk=36`; yalnızca `RECORD_AUDIO` izni kullanılır.
+- Test: derleme/imza ve Android 16 cihaz smoke testleri; Android 6–15/17 ve
+  farklı dosya yöneticileri tam doğrulanmadı.
+
+## 2.0.0 (versionCode 13)
+- `minSdk` 29'dan 23'e indirildi; Android 6+ uyumluluğu hedeflendi.
+- Android 13+ geri navigasyon callback'i reflection ile güvenli hale getirildi.
+
 ## 1.0.11 (versionCode 12)
 - Hakkında ekranındaki sürüm bilgisi artık PackageManager'dan okunuyor; kurulu
   sürümle birebir gösterilir (sabit "v1.0.9" metni kaldırıldı).

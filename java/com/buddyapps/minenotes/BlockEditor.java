@@ -29,28 +29,9 @@ public class BlockEditor {
 
     public interface VoidFn { void run(); }
 
+    /** Eski API korunur; varsayılan veri artık BlockRegistry'den alınır. */
     public static Models.Block createBlock(String type) {
-        Models.Block b = new Models.Block(type);
-        try {
-            if ("paragraph".equals(type)) { b.data.put("text",""); }
-            else if ("heading".equals(type)) { b.data.put("text",""); b.data.put("level",2); }
-            else if ("bullets".equals(type)) { b.data.put("items", new JSONArray().put("")); }
-            else if ("numbered".equals(type)) { b.data.put("items", new JSONArray().put("")); }
-            else if ("todo".equals(type)) { b.data.put("items", new JSONArray().put(new JSONObject().put("text","").put("checked",false))); }
-            else if ("quote".equals(type)) { b.data.put("text",""); }
-            else if ("table".equals(type)) {
-                b.data.put("rows", new JSONArray()
-                    .put(new JSONArray().put("Sütun 1").put("Sütun 2"))
-                    .put(new JSONArray().put("").put("")));
-            }
-            else if ("image".equals(type)) { b.data.put("name",""); b.data.put("caption",""); b.data.put("kind","image"); b.data.put("width", -1); }
-            else if ("drawing".equals(type)) { b.data.put("svg",""); b.data.put("width",800); b.data.put("height",500); }
-            else if ("chart".equals(type)) { b.data.put("chartType","bar"); b.data.put("title","Grafik"); b.data.put("labels", new JSONArray().put("A").put("B").put("C")); b.data.put("values", new JSONArray().put(3).put(5).put(2)); }
-            else if ("comparison".equals(type)) { b.data.put("title","Karşılaştırma"); b.data.put("columns", new JSONArray().put("Özellik").put("A").put("B")); b.data.put("rows", new JSONArray().put(new JSONArray().put("Fiyat").put("").put(""))); }
-            else if ("link".equals(type)) { b.data.put("title",""); b.data.put("url","https://"); }
-            else if ("divider".equals(type)) { }
-        } catch (Exception ignored) {}
-        return b;
+        return BlockRegistry.create(type);
     }
 
     private static final String[] BLOCK_COLOR_LABELS = {
@@ -77,6 +58,15 @@ public class BlockEditor {
                                    final Runnable onMoveUp, final Runnable onMoveDown,
                                    final boolean advanced, final boolean viewMode,
                                    final Runnable onRebuild) {
+        return renderBlock(ctx, store, block, onChange, onDelete, onMoveUp, onMoveDown,
+                advanced, viewMode, onRebuild, null);
+    }
+
+    public static View renderBlock(final Context ctx, final Store store, final Models.Block block,
+                                   final Runnable onChange, final Runnable onDelete,
+                                   final Runnable onMoveUp, final Runnable onMoveDown,
+                                   final boolean advanced, final boolean viewMode,
+                                   final Runnable onRebuild, final NoteAudioController audioController) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         int padH = dp(ctx, viewMode ? 2 : 10);
@@ -99,7 +89,7 @@ public class BlockEditor {
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
             TextView typeLabel = new TextView(ctx);
-            typeLabel.setText("video".equals(block.data.optString("kind", "")) ? "Video" : typeName(block.type));
+            typeLabel.setText(BlockRegistry.label(block));
             typeLabel.setTextSize(11);
             typeLabel.setTextColor(0xFF6750A4);
             typeLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -113,19 +103,21 @@ public class BlockEditor {
 
         View content;
         if (viewMode) {
-            content = renderReadOnly(ctx, store, block, Ui.isDark(ctx));
+            content = renderReadOnly(ctx, store, block, Ui.isDark(ctx), audioController, onRebuild);
         } else if ("heading".equals(block.type) || "paragraph".equals(block.type) || "quote".equals(block.type)) {
-            content = renderTextBlock(ctx, block, onChange);
+            content = renderTextBlock(ctx, block, onChange, audioController);
         } else if ("bullets".equals(block.type) || "numbered".equals(block.type)) {
             content = renderListBlock(ctx, block, onChange, false);
         } else if ("todo".equals(block.type)) {
             content = renderListBlock(ctx, block, onChange, true);
         } else if ("table".equals(block.type)) {
             content = renderTableBlock(ctx, block, onChange, advanced);
-        } else if ("image".equals(block.type)) {
-            content = "video".equals(block.data.optString("kind", ""))
+        } else if (BlockRegistry.IMAGE.equals(block.type)) {
+            content = BlockRegistry.isVideo(block)
                     ? renderVideoBlock(ctx, store, block, onChange, false)
                     : renderImageBlock(ctx, store, block, onChange);
+        } else if (BlockRegistry.AUDIO.equals(block.type)) {
+            content = renderAudioBlock(ctx, store, block, audioController, onChange, onRebuild, false);
         } else if ("drawing".equals(block.type)) {
             content = renderDrawingBlock(ctx, block, onChange, advanced);
         } else if ("chart".equals(block.type)) {
@@ -178,7 +170,8 @@ public class BlockEditor {
     }
 
     /** İzleme modu: salt okunur, renksiz, arka planla bütünleşik blok görünümü. */
-    private static View renderReadOnly(final Context ctx, final Store store, final Models.Block block, boolean dark) {
+    private static View renderReadOnly(final Context ctx, final Store store, final Models.Block block, boolean dark,
+                                       final NoteAudioController audioController, final Runnable onRebuild) {
         int fg = dark ? 0xFFE6E1E5 : 0xFF1C1B1F;
         int muted = dark ? 0xFFCAC4D0 : 0xFF49454F;
         String type = block.type;
@@ -250,7 +243,10 @@ public class BlockEditor {
             }
             return box;
         }
-        if ("image".equals(type) && "video".equals(block.data.optString("kind", ""))) {
+        if (BlockRegistry.AUDIO.equals(type)) {
+            return renderAudioBlock(ctx, store, block, audioController, null, onRebuild, true);
+        }
+        if (BlockRegistry.isVideo(block)) {
             return renderVideoBlock(ctx, store, block, null, true);
         }
         if ("image".equals(type)) {
@@ -446,7 +442,7 @@ public class BlockEditor {
         @Override public boolean onTouchEvent(android.view.MotionEvent e) { return false; }
     }
 
-    private static View renderTextBlock(Context ctx, final Models.Block block, final Runnable onChange) {
+    private static View renderTextBlock(Context ctx, final Models.Block block, final Runnable onChange, final NoteAudioController audioController) {
         final EditText et = new EditText(ctx);
         et.setText(block.data.optString("text",""));
         et.setHint("heading".equals(block.type) ? "Başlık..." : "quote".equals(block.type) ? "Alıntı..." : "Yazmaya başlayın...");
@@ -471,9 +467,35 @@ public class BlockEditor {
             row.addView(smallBtn(ctx, "H1", new Runnable(){ public void run(){ try{block.data.put("level",1);}catch(Exception e){} et.setTextSize(24); lv.setText("1"); if(onChange!=null) onChange.run(); }}));
             row.addView(smallBtn(ctx, "H2", new Runnable(){ public void run(){ try{block.data.put("level",2);}catch(Exception e){} et.setTextSize(20); lv.setText("2"); if(onChange!=null) onChange.run(); }}));
             row.addView(smallBtn(ctx, "H3", new Runnable(){ public void run(){ try{block.data.put("level",3);}catch(Exception e){} et.setTextSize(17); lv.setText("3"); if(onChange!=null) onChange.run(); }}));
-            box.addView(row); box.addView(et); return box;
+            box.addView(row); box.addView(et);
+            addSpeechButton(ctx, et, audioController, box);
+            return box;
         }
-        return et;
+        LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(et);
+        addSpeechButton(ctx, et, audioController, box);
+        return box;
+    }
+
+    private static void addSpeechButton(Context ctx, final EditText target,
+                                        final NoteAudioController controller, LinearLayout parent) {
+        if (controller == null) return;
+        parent.addView(smallBtn(ctx, "Sesli yaz / Durdur", new Runnable() {
+            @Override public void run() {
+                if (controller.isSpeechListening()) {
+                    controller.stopSpeech();
+                } else {
+                    controller.startSpeechToText(target, new NoteAudioController.SpeechCallback() {
+                        @Override public void onError(String message) {
+                            Toast.makeText(ctx, message, Toast.LENGTH_LONG).show();
+                        }
+                        @Override public void onInfo(String message) {
+                            Toast.makeText(ctx, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }
+        }));
     }
 
     private static View renderListBlock(final Context ctx, final Models.Block block, final Runnable onChange, final boolean todo) {
@@ -567,6 +589,178 @@ public class BlockEditor {
             table.addView(rowView);
         }
     }
+    private static View renderAudioBlock(final Context ctx, final Store store, final Models.Block block,
+                                         final NoteAudioController controller, final Runnable onChange,
+                                         final Runnable onRebuild, boolean viewMode) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int muted = Ui.isDark(ctx) ? 0xFFCAC4D0 : 0xFF49454F;
+        String name = block.data.optString("name", "");
+
+        if (controller != null && controller.isRecording(block)) {
+            TextView status = readOnlyText(ctx, "Kayıt devam ediyor", 0xFFD32F2F);
+            status.setTypeface(status.getTypeface(), android.graphics.Typeface.BOLD);
+            box.addView(status);
+            final TextView timer = readOnlyText(ctx, formatDuration(controller.recordingElapsedMs()), 0xFFD32F2F);
+            box.addView(timer);
+            final AudioWaveView wave = new AudioWaveView(ctx);
+            wave.setRecording(true);
+            wave.setAmplitude(controller.recordingAmplitude());
+            wave.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 48)));
+            box.addView(wave);
+            LinearLayout controls = new LinearLayout(ctx);
+            controls.setOrientation(LinearLayout.HORIZONTAL);
+            Button stop = smallBtn(ctx, "Durdur", new Runnable() {
+                @Override public void run() { controller.stopRecording(); }
+            });
+            stop.setTextColor(0xFFFFFFFF);
+            stop.setBackgroundColor(0xFFD32F2F);
+            stop.setMinHeight(dp(ctx, 48));
+            controls.addView(stop);
+            controls.addView(smallBtn(ctx, "İptal", new Runnable() {
+                @Override public void run() { controller.cancelRecording(); }
+            }));
+            box.addView(controls);
+            controller.setRecordingCallback(recordingCallback(ctx, block, onChange, onRebuild, timer, wave));
+            return box;
+        }
+
+        if (name.isEmpty()) {
+            if (!viewMode && controller != null && store != null) {
+                box.addView(readOnlyText(ctx, "Henüz kayıt yok", muted));
+                box.addView(smallBtn(ctx, "Kayıt başlat", new Runnable() {
+                    @Override public void run() {
+                        controller.startRecording(block, recordingCallback(ctx, block, onChange, onRebuild, null, null));
+                    }
+                }));
+            } else {
+                box.addView(readOnlyText(ctx, "(ses dosyası yok)", muted));
+            }
+            return box;
+        }
+        if (store == null) {
+            box.addView(readOnlyText(ctx, "(ses dosyası yok)", muted));
+            return box;
+        }
+        File file = store.attachmentFile(name);
+        if (!file.exists()) {
+            box.addView(readOnlyText(ctx, "(ses dosyası bulunamadı)", muted));
+            return box;
+        }
+        if (controller == null) {
+            box.addView(readOnlyText(ctx, "Oynatma denetimi kullanılamıyor", muted));
+            return box;
+        }
+
+        final AudioWaveView wave = new AudioWaveView(ctx);
+        wave.setRecording(false);
+        final TextView time = readOnlyText(ctx, "00:00 / 00:00", muted);
+        time.setTextSize(11);
+        final Button playButton = smallBtn(ctx, playbackLabel(controller.playbackState(block)), new Runnable() {
+            @Override public void run() {}
+        });
+        final NoteAudioController.PlaybackCallback callback = new NoteAudioController.PlaybackCallback() {
+            @Override public void onPlaybackState(Models.Block changedBlock, String state, String error) {
+                playButton.setText(playbackLabel(state));
+                if (error != null) Toast.makeText(ctx, error, Toast.LENGTH_LONG).show();
+            }
+            @Override public void onPlaybackProgress(Models.Block changedBlock, int positionMs, int durationMs) {
+                wave.setProgress(positionMs, durationMs);
+                time.setText(formatDuration(positionMs) + " / " + formatDuration(durationMs));
+            }
+        };
+        if (controller.playbackState(block) != NoteAudioController.STATE_IDLE) {
+            controller.setPlaybackCallback(callback);
+        }
+        final Runnable togglePlayback = new Runnable() {
+            @Override public void run() {
+                controller.setPlaybackCallback(callback);
+                controller.togglePlayback(block, store, callback);
+            }
+        };
+        playButton.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { togglePlayback.run(); }
+        });
+        wave.setOnSeekListener(new AudioWaveView.OnSeekListener() {
+            @Override public void onSeek(float fraction) {
+                controller.setPlaybackCallback(callback);
+                controller.seekPlayback(block, fraction, callback);
+            }
+        });
+
+        long initialDuration = block.data.optLong("duration", 0L);
+        int initialPosition = controller.playbackPosition(block);
+        int playerDuration = controller.playbackDuration(block);
+        if (playerDuration > 0) initialDuration = playerDuration;
+        wave.setProgress(initialPosition, (int) initialDuration);
+        time.setText(formatDuration(initialPosition) + " / " + formatDuration(initialDuration));
+
+        LinearLayout playerRow = new LinearLayout(ctx);
+        playerRow.setOrientation(LinearLayout.HORIZONTAL);
+        playerRow.setGravity(Gravity.CENTER_VERTICAL);
+        playerRow.addView(playButton);
+        playerRow.addView(wave, new LinearLayout.LayoutParams(0, dp(ctx, 44), 1f));
+        playerRow.addView(time);
+        box.addView(playerRow);
+        LinearLayout metaRow = new LinearLayout(ctx);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView fileName = readOnlyText(ctx, name, muted);
+        fileName.setTextSize(12);
+        fileName.setMaxLines(1);
+        fileName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        fileName.setClickable(true);
+        fileName.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { togglePlayback.run(); }
+        });
+        metaRow.addView(fileName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        metaRow.addView(smallBtn(ctx, "Durdur", new Runnable() {
+            @Override public void run() {
+                controller.setPlaybackCallback(callback);
+                controller.stopPlayback();
+            }
+        }));
+        box.addView(metaRow);
+        String caption = block.data.optString("caption", "");
+        if (!caption.isEmpty()) box.addView(readOnlyText(ctx, caption, muted));
+        return box;
+    }
+
+    private static NoteAudioController.RecordingCallback recordingCallback(
+            final Context ctx, final Models.Block block, final Runnable onChange,
+            final Runnable onRebuild, final TextView timer, final AudioWaveView wave) {
+        return new NoteAudioController.RecordingCallback() {
+            @Override public void onRecordingStarted(Models.Block changedBlock) {
+                if (onRebuild != null) onRebuild.run();
+            }
+            @Override public void onRecordingFinished(Models.Block changedBlock, java.io.File file, long durationMs) {
+                if (onChange != null) onChange.run();
+                if (onRebuild != null) onRebuild.run();
+                Toast.makeText(ctx, "Ses kaydedildi", Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onRecordingError(Models.Block changedBlock, String message, boolean cancelled) {
+                if (onChange != null) onChange.run();
+                if (onRebuild != null) onRebuild.run();
+                Toast.makeText(ctx, message == null ? "Kayıt tamamlanamadı" : message, Toast.LENGTH_LONG).show();
+            }
+            @Override public void onRecordingProgress(long elapsedMs, float amplitude) {
+                if (timer != null) timer.setText(formatDuration(elapsedMs));
+                if (wave != null) wave.setAmplitude(amplitude);
+            }
+        };
+    }
+
+    private static String playbackLabel(String state) {
+        if (NoteAudioController.STATE_PLAYING.equals(state)) return "Duraklat";
+        if (NoteAudioController.STATE_PAUSED.equals(state)) return "Devam";
+        if (NoteAudioController.STATE_PREPARING.equals(state)) return "Yükleniyor";
+        return "Oynat";
+    }
+
+    private static String formatDuration(long durationMs) {
+        long seconds = durationMs / 1000L;
+        return String.format(Locale.US, "%02d:%02d", seconds / 60L, seconds % 60L);
+    }
+
     private static View renderImageBlock(final Context ctx, final Store store, final Models.Block block, final Runnable onChange) {
         LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
         final ImageView iv = new ImageView(ctx);
@@ -828,13 +1022,6 @@ public class BlockEditor {
     }
     private static TextView label(Context ctx, String s) { TextView t=new TextView(ctx); t.setText(s); t.setTextSize(12); t.setPadding(0,dp(ctx,8),0,0); return t; }
     private static int dp(Context ctx,int v){ return Math.round(v * ctx.getResources().getDisplayMetrics().density); }
-    private static String typeName(String t) {
-        if ("paragraph".equals(t)) return "Paragraf"; if ("heading".equals(t)) return "Başlık"; if ("bullets".equals(t)) return "Madde listesi";
-        if ("numbered".equals(t)) return "Numaralı liste"; if ("todo".equals(t)) return "Yapılacaklar"; if ("quote".equals(t)) return "Alıntı";
-        if ("table".equals(t)) return "Tablo"; if ("image".equals(t)) return "Görsel"; if ("drawing".equals(t)) return "Çizim";
-        if ("chart".equals(t)) return "Grafik"; if ("comparison".equals(t)) return "Karşılaştırma"; if ("link".equals(t)) return "Bağlantı"; if ("divider".equals(t)) return "Ayırıcı";
-        return t;
-    }
     private static TextWatcher simpleWatcher(final VoidFn fn) {
         return new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ fn.run(); } };
     }

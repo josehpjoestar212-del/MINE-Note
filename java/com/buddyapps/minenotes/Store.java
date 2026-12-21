@@ -35,11 +35,11 @@ public class Store {
             doc.blocks.clear();
             doc.blocks.add(Models.Block.heading("MINE Note", 1));
             doc.blocks.add(Models.Block.paragraph("Bu not uygulaması metin, liste, tablo, çizim, grafik ve karşılaştırma bloklarını aynı notta tutabilir."));
+            Models.Block todo = BlockRegistry.create(BlockRegistry.TODO);
             try {
-                Models.Block todo = new Models.Block("todo");
                 todo.data.put("items", new JSONArray().put(new JSONObject().put("text","Bir not oluştur").put("checked",true)).put(new JSONObject().put("text","Bir çizim ekle").put("checked",false)));
-                doc.blocks.add(todo);
             } catch (Exception e) {}
+            doc.blocks.add(todo);
             saveNote(doc);
         }
     }
@@ -178,20 +178,7 @@ public class Store {
     private String makePreview(Models.NoteDoc doc) {
         StringBuilder sb = new StringBuilder();
         for (Models.Block b: doc.blocks) {
-            if ("paragraph".equals(b.type) || "heading".equals(b.type) || "quote".equals(b.type)) {
-                sb.append(b.data.optString("text", "")).append(" ");
-            } else if ("bullets".equals(b.type) || "numbered".equals(b.type) || "todo".equals(b.type)) {
-                JSONArray items = b.data.optJSONArray("items");
-                if (items != null && items.length()>0) {
-                    Object it = items.opt(0);
-                    if (it instanceof JSONObject) sb.append(((JSONObject)it).optString("text",""));
-                    else sb.append(String.valueOf(it));
-                }
-            } else if ("table".equals(b.type)) sb.append("[Tablo] ");
-            else if ("drawing".equals(b.type)) sb.append("[Çizim] ");
-            else if ("chart".equals(b.type)) sb.append("[Grafik] ");
-            else if ("comparison".equals(b.type)) sb.append("[Karşılaştırma] ");
-            else if ("image".equals(b.type)) sb.append("video".equals(b.data.optString("kind", "")) ? "[Video] " : "[Görsel] ");
+            sb.append(BlockRegistry.preview(b));
             if (sb.length() > 90) break;
         }
         String s = sb.toString().trim().replace("\n"," ");
@@ -278,7 +265,7 @@ public class Store {
         return removed;
     }
 
-    private synchronized void cleanupOrphanAttachments() {
+    public synchronized void cleanupOrphanAttachments() {
         Set<String> used = new HashSet<String>();
         File[] fs = notesDir.listFiles();
         if (fs != null) {
@@ -298,15 +285,15 @@ public class Store {
                     return;
                 }
                 for (Models.Block b: d.blocks) {
-                    String name = b.data.optString("name", "");
-                    if ("image".equals(b.type) && name != null && !name.isEmpty()) used.add(name);
+                    String name = BlockRegistry.attachmentName(b);
+                    if (name != null && !name.isEmpty()) used.add(safeAttachmentName(name));
                 }
             }
         }
         File[] as = attachDir.listFiles();
         if (as == null) return;
         for (File a: as) {
-            if (a.isFile() && !used.contains(a.getName())) a.delete();
+            if (a.isFile() && !a.getName().endsWith(".tmp") && !used.contains(a.getName())) a.delete();
         }
     }
 
@@ -329,23 +316,76 @@ public class Store {
 
     public File attachmentsDir() { return attachDir; }
 
-    public synchronized File importAttachment(InputStream in, String ext) throws IOException {
-        String name = "att_" + Models.uid() + "." + (ext==null?"bin":ext);
-        File out = new File(attachDir, name);
-        File tmp = new File(attachDir, name + ".tmp");
-        FileOutputStream fos = new FileOutputStream(tmp);
-        try {
-            byte[] buf = new byte[8192]; int r;
-            while ((r = in.read(buf)) != -1) fos.write(buf,0,r);
-            fos.flush(); fos.getFD().sync();
-        } finally {
-            try { fos.close(); } catch (Exception ignored) {}
+    /** Ek adlarını yol traversal ve özel karakter kaynaklı hatalardan korur. */
+    public static String safeAttachmentName(String name) {
+        if (name == null || name.trim().isEmpty()) return "attachment";
+        String base = new File(name).getName();
+        base = base.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (base.length() == 0 || ".".equals(base) || "..".equals(base)) base = "attachment";
+        return base;
+    }
+
+    private static String safeExtension(String ext) {
+        if (ext == null) return "bin";
+        String value = ext.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        return value.length() == 0 ? "bin" : value;
+    }
+
+    public synchronized File createAttachmentTempFile(String ext) throws IOException {
+        File tmp = new File(attachDir, "att_" + Models.uid() + "." + safeExtension(ext) + ".tmp");
+        if (!tmp.createNewFile()) throw new IOException("Geçici ek dosyası oluşturulamadı");
+        return tmp;
+    }
+
+    public synchronized File commitAttachment(File tmp) throws IOException {
+        if (tmp == null || !tmp.exists()) throw new IOException("Geçici ek dosyası bulunamadı");
+        String name = tmp.getName();
+        if (name.endsWith(".tmp")) name = name.substring(0, name.length() - 4);
+        File out = new File(attachDir, safeAttachmentName(name));
+        if (out.exists() && !out.delete()) throw new IOException("Mevcut ek dosyası değiştirilemedi");
+        if (!tmp.renameTo(out)) {
+            try {
+                copyFile(tmp, out);
+            } catch (IOException e) {
+                out.delete();
+                throw e;
+            }
+            tmp.delete();
         }
-        if (!tmp.renameTo(out)) { copyFile(tmp, out); tmp.delete(); }
         return out;
     }
 
-    public File attachmentFile(String name) { return new File(attachDir, name); }
+    public synchronized void discardAttachment(File file) {
+        if (file == null || !file.exists()) return;
+        try {
+            File parent = file.getCanonicalFile().getParentFile();
+            if (parent != null && parent.equals(attachDir.getCanonicalFile())) file.delete();
+        } catch (Exception ignored) {}
+    }
+
+    public synchronized File importAttachment(InputStream in, String ext) throws IOException {
+        if (in == null) throw new IOException("Dosya açılamadı");
+        File tmp = createAttachmentTempFile(ext);
+        try {
+            FileOutputStream fos = new FileOutputStream(tmp);
+            try {
+                byte[] buf = new byte[8192]; int r;
+                while ((r = in.read(buf)) != -1) fos.write(buf, 0, r);
+                fos.flush(); fos.getFD().sync();
+            } finally {
+                try { fos.close(); } catch (Exception ignored) {}
+            }
+            return commitAttachment(tmp);
+        } catch (IOException e) {
+            discardAttachment(tmp);
+            throw e;
+        } catch (RuntimeException e) {
+            discardAttachment(tmp);
+            throw e;
+        }
+    }
+
+    public File attachmentFile(String name) { return new File(attachDir, safeAttachmentName(name)); }
 
     private static String normTr(String s) {
         if (s == null) return "";
@@ -369,18 +409,9 @@ public class Store {
     private boolean containsTags(List<String> tags, String q) { for (String t: tags) if (contains(t,q)) return true; return false; }
     private boolean noteContains(Models.NoteDoc doc, String q) {
         for (Models.Block b: doc.blocks) {
-            if (contains(b.data.optString("text",""), q)) return true;
-            JSONArray items = b.data.optJSONArray("items");
-            if (items != null) {
-                for (int i=0;i<items.length();i++) {
-                    Object it = items.opt(i);
-                    if (it instanceof JSONObject) { if (contains(((JSONObject)it).optString("text",""), q)) return true; }
-                    else if (contains(String.valueOf(it), q)) return true;
-                }
+            for (String value : BlockRegistry.searchValues(b)) {
+                if (contains(value, q)) return true;
             }
-            JSONArray rows = b.data.optJSONArray("rows");
-            if (rows != null && normTr(rows.toString()).contains(q)) return true;
-            if (contains(b.data.optString("title",""), q)) return true;
         }
         return false;
     }
