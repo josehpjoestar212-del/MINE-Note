@@ -25,6 +25,7 @@ public final class BlockRegistry {
     public static final String TABLE = "table";
     public static final String IMAGE = "image";
     public static final String AUDIO = "audio";
+    public static final String PDF = "pdf";
     public static final String DRAWING = "drawing";
     public static final String CHART = "chart";
     public static final String COMPARISON = "comparison";
@@ -104,6 +105,9 @@ public final class BlockRegistry {
                 PreviewKind.NONE, "", false, false);
         add(AUDIO, "Ses", true, "{\"name\":\"\",\"caption\":\"\",\"duration\":0,\"source\":\"\"}",
                 PreviewKind.PLACEHOLDER, "[Ses] ", true, false);
+        add(PDF, "PDF", true,
+                "{\"name\":\"\",\"caption\":\"\",\"pageCount\":0,\"annotations\":[]}",
+                PreviewKind.PLACEHOLDER, "[PDF] ", true, false);
     }
 
     private BlockRegistry() {}

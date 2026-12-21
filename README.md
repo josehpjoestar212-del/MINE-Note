@@ -1,9 +1,11 @@
 # MINE Note
 
+Bu proje tamamen benim keyfime göre yapılmış, keyfi giden bir hobi projesidir; AI desteğiyle yapılmıştır.
+
 Android için hafif, çevrimdışı çalışan, blok tabanlı bir not uygulaması.
-Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video, ses ve bağlantı
+Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video, ses, PDF ve bağlantı
 bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
-ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur (APK ~111 KB).
+ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur.
 
 ## Proje Hakkında
 
@@ -19,6 +21,9 @@ Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Ge
 - **Ses özellikleri**: sistem konuşma tanıma ile sesli yazma, manuel ses kaydı,
   kompakt oynatıcı/seek ve SAF ile ses dosyası ekleme.
 - **Medya seçimi**: SAF ile fotoğraf/video seçimi ve kalıcı ek kopyası.
+- **PDF**: SAF ile PDF ekleme, sayfa gezinme/zoom ve uygulama içi görüntüleyici.
+- **PDF açıklamaları**: metin notu, vurgu, altını çizme ve serbest çizim; normalized
+  koordinatlarla JSON'da kalıcı saklanır. Açıklamalı PDF dışa aktarma rasterize edilir.
 - **Düzenleme / izleme modu**: not izleme modunda açılır; kaydedince izlemeye
   döner. İzleme modunda bloklar taşınamaz ve kendi renkleriyle gösterilmez.
 - **Blok renkleri**: her blok için uygulama vurgu renginden bağımsız arka plan rengi.
@@ -88,6 +93,9 @@ kaynak `java/`, kaynaklar `res/` klasörlerindedir.
   `onBackPressed()` akışı kullanılır.
 - Sesli yazma çevrimdışı desteği cihazın konuşma servisine ve dil paketlerine bağlıdır.
 - Android 6–15/17 ve farklı dosya yöneticilerinde tam test matrisi yoktur.
+- Açıklamalı PDF dışa aktarma, framework'ün mevcut sayfaları doğrudan kopyalayamaması
+  nedeniyle sayfaları rasterize eder. Çok sayfalık büyük PDF'lerde çıktı sayfaları
+  bellek bütçesine göre küçültülür; çok büyük dosyalarda dışa aktarma reddedilebilir.
 - Yazım denetimi kural tabanlıdır; sözlük/nöral model içermez.
 - Proje Gradle/Android Studio proje yapısı değildir; kendi derleme betiğiyle üretilir.
 - Dahili klasör/tanımlayıcı adları (veri klasörü `notecraft/`, yedek formatı

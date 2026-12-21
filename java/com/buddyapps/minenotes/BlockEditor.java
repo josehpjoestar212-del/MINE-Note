@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 public class BlockEditor {
 
     public interface VoidFn { void run(); }
+    public interface PdfOpener { void open(Models.Block block); }
 
     /** Eski API korunur; varsayılan veri artık BlockRegistry'den alınır. */
     public static Models.Block createBlock(String type) {
@@ -67,6 +68,16 @@ public class BlockEditor {
                                    final Runnable onMoveUp, final Runnable onMoveDown,
                                    final boolean advanced, final boolean viewMode,
                                    final Runnable onRebuild, final NoteAudioController audioController) {
+        return renderBlock(ctx, store, block, onChange, onDelete, onMoveUp, onMoveDown,
+                advanced, viewMode, onRebuild, audioController, null);
+    }
+
+    public static View renderBlock(final Context ctx, final Store store, final Models.Block block,
+                                   final Runnable onChange, final Runnable onDelete,
+                                   final Runnable onMoveUp, final Runnable onMoveDown,
+                                   final boolean advanced, final boolean viewMode,
+                                   final Runnable onRebuild, final NoteAudioController audioController,
+                                   final PdfOpener pdfOpener) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         int padH = dp(ctx, viewMode ? 2 : 10);
@@ -103,7 +114,7 @@ public class BlockEditor {
 
         View content;
         if (viewMode) {
-            content = renderReadOnly(ctx, store, block, Ui.isDark(ctx), audioController, onRebuild);
+            content = renderReadOnly(ctx, store, block, Ui.isDark(ctx), audioController, onRebuild, pdfOpener);
         } else if ("heading".equals(block.type) || "paragraph".equals(block.type) || "quote".equals(block.type)) {
             content = renderTextBlock(ctx, block, onChange, audioController);
         } else if ("bullets".equals(block.type) || "numbered".equals(block.type)) {
@@ -118,6 +129,8 @@ public class BlockEditor {
                     : renderImageBlock(ctx, store, block, onChange);
         } else if (BlockRegistry.AUDIO.equals(block.type)) {
             content = renderAudioBlock(ctx, store, block, audioController, onChange, onRebuild, false);
+        } else if (BlockRegistry.PDF.equals(block.type)) {
+            content = renderPdfBlock(ctx, store, block, pdfOpener, onChange, false);
         } else if ("drawing".equals(block.type)) {
             content = renderDrawingBlock(ctx, block, onChange, advanced);
         } else if ("chart".equals(block.type)) {
@@ -171,7 +184,8 @@ public class BlockEditor {
 
     /** İzleme modu: salt okunur, renksiz, arka planla bütünleşik blok görünümü. */
     private static View renderReadOnly(final Context ctx, final Store store, final Models.Block block, boolean dark,
-                                       final NoteAudioController audioController, final Runnable onRebuild) {
+                                       final NoteAudioController audioController, final Runnable onRebuild,
+                                       final PdfOpener pdfOpener) {
         int fg = dark ? 0xFFE6E1E5 : 0xFF1C1B1F;
         int muted = dark ? 0xFFCAC4D0 : 0xFF49454F;
         String type = block.type;
@@ -242,6 +256,9 @@ public class BlockEditor {
                 if (row != null) box.addView(readOnlyText(ctx, joinCells(row), fg));
             }
             return box;
+        }
+        if (BlockRegistry.PDF.equals(type)) {
+            return renderPdfBlock(ctx, store, block, pdfOpener, null, true);
         }
         if (BlockRegistry.AUDIO.equals(type)) {
             return renderAudioBlock(ctx, store, block, audioController, null, onRebuild, true);
@@ -378,7 +395,7 @@ public class BlockEditor {
         android.graphics.drawable.GradientDrawable cursor = new android.graphics.drawable.GradientDrawable();
         cursor.setColor(text);
         cursor.setSize(Math.max(dp(ctx, 2), 2), dp(ctx, 22));
-        et.setTextCursorDrawable(cursor);
+        if (android.os.Build.VERSION.SDK_INT >= 29) et.setTextCursorDrawable(cursor);
     }
     private static int blendColor(int base, int over, float amount) {
         float a = Math.max(0f, Math.min(1f, amount));
@@ -589,6 +606,55 @@ public class BlockEditor {
             table.addView(rowView);
         }
     }
+    private static View renderPdfBlock(final Context ctx, final Store store, final Models.Block block,
+                                       final PdfOpener opener, final Runnable onChange, boolean viewMode) {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int muted = Ui.isDark(ctx) ? 0xFFCAC4D0 : 0xFF49454F;
+        String name = block.data.optString("name", "");
+        if (name.isEmpty() || store == null) {
+            box.addView(readOnlyText(ctx, "(PDF dosyası yok)", muted));
+            return box;
+        }
+        File file = store.attachmentFile(name);
+        if (!file.exists()) {
+            box.addView(readOnlyText(ctx, "(PDF dosyası bulunamadı)", muted));
+            return box;
+        }
+        TextView title = readOnlyText(ctx, name, muted);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        box.addView(title);
+        JSONArray annotations = block.data.optJSONArray("annotations");
+        int annotationCount = annotations == null ? 0 : annotations.length();
+        box.addView(readOnlyText(ctx, block.data.optInt("pageCount", 0) + " sayfa • "
+                + annotationCount + " açıklama", muted));
+        if (opener != null) {
+            box.addView(smallBtn(ctx, "PDF'i aç", new Runnable() {
+                public void run() { opener.open(block); }
+            }));
+        }
+        String caption = block.data.optString("caption", "");
+        if (viewMode) {
+            if (!caption.isEmpty()) box.addView(readOnlyText(ctx, caption, muted));
+        } else {
+            final EditText captionInput = new EditText(ctx);
+            captionInput.setHint("PDF açıklaması");
+            captionInput.setText(caption);
+            captionInput.setTextSize(13);
+            paintField(ctx, captionInput, blockSurface(block), blockTextColor(ctx, block));
+            captionInput.addTextChangedListener(simpleWatcher(new VoidFn() {
+                public void run() {
+                    try { block.data.put("caption", captionInput.getText().toString()); }
+                    catch (Exception ignored) {}
+                    if (onChange != null) onChange.run();
+                }
+            }));
+            box.addView(captionInput);
+        }
+        return box;
+    }
+
     private static View renderAudioBlock(final Context ctx, final Store store, final Models.Block block,
                                          final NoteAudioController controller, final Runnable onChange,
                                          final Runnable onRebuild, boolean viewMode) {

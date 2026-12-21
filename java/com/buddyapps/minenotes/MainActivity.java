@@ -39,9 +39,14 @@ public class MainActivity extends Activity {
     private static final int REQ_IMPORT_ZIP = 107;
     private static final int REQ_EXPORT_BACKUP_ZIP = 108;
     private static final int REQ_PICK_AUDIO = 109;
+    private static final int REQ_PICK_PDF = 110;
+    private static final int REQ_EXPORT_ANNOTATED_PDF = 111;
 
     private Store store;
     private NoteAudioController audioController;
+    private PdfViewer pdfViewer;
+    private boolean pdfViewerClosing;
+    private boolean pdfViewerNeedsRefresh;
     private SharedPreferences prefs;
     private LinearLayout root;
     private FrameLayout content;
@@ -67,6 +72,12 @@ public class MainActivity extends Activity {
     private Models.Block pendingImageBlock = null;
     private String pendingExportNoteId = null;
     private String pendingAudioNoteId = null;
+    private String pendingPdfNoteId = null;
+    private String pendingPdfExportNoteId = null;
+    private String pendingPdfExportBlockId = null;
+    private final BlockEditor.PdfOpener pdfOpener = new BlockEditor.PdfOpener() {
+        public void open(Models.Block block) { openPdfViewer(block); }
+    };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -109,6 +120,9 @@ public class MainActivity extends Activity {
         if (savedInstanceState != null) {
             pendingExportNoteId = savedInstanceState.getString("pendingExportNoteId");
             pendingAudioNoteId = savedInstanceState.getString("pendingAudioNoteId");
+            pendingPdfNoteId = savedInstanceState.getString("pendingPdfNoteId");
+            pendingPdfExportNoteId = savedInstanceState.getString("pendingPdfExportNoteId");
+            pendingPdfExportBlockId = savedInstanceState.getString("pendingPdfExportBlockId");
             currentNoteId = savedInstanceState.getString("currentNoteId");
             currentNotebookId = savedInstanceState.getString("currentNotebookId");
             currentScreen = savedInstanceState.getString("currentScreen", "notebooks");
@@ -208,6 +222,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        pdfViewerClosing = false;
+        if (pdfViewerNeedsRefresh) {
+            pdfViewerNeedsRefresh = false;
+            if (currentDoc != null && "editor".equals(currentScreen)) renderEditor();
+        }
         if (audioController != null) audioController.onHostResume();
         refreshWidgets();
     }
@@ -216,6 +235,9 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putString("pendingExportNoteId", pendingExportNoteId);
         out.putString("pendingAudioNoteId", pendingAudioNoteId);
+        out.putString("pendingPdfNoteId", pendingPdfNoteId);
+        out.putString("pendingPdfExportNoteId", pendingPdfExportNoteId);
+        out.putString("pendingPdfExportBlockId", pendingPdfExportBlockId);
         out.putString("currentNoteId", currentDoc != null ? currentDoc.meta.id : currentNoteId);
         out.putString("currentNotebookId", currentNotebookId);
         out.putString("currentScreen", currentScreen);
@@ -226,12 +248,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         saveNowIfDirty();
+        pdfViewerClosing = true;
+        if (pdfViewer != null) {
+            pdfViewer.dismiss();
+            pdfViewer = null;
+        }
         if (audioController != null) audioController.onHostPause();
         saveNowIfDirty();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
+        pdfViewerClosing = true;
+        if (pdfViewer != null) {
+            pdfViewer.dismiss();
+            pdfViewer = null;
+        }
         if (audioController != null) audioController.release();
         super.onDestroy();
     }
@@ -579,7 +611,7 @@ public class MainActivity extends Activity {
                 new Runnable(){ public void run(){ moveBlock(idx, -1); }},
                 new Runnable(){ public void run(){ moveBlock(idx, 1); }},
                 advancedMode, viewMode,
-                new Runnable(){ public void run(){ renderBlocks(blocksList); }}, audioController);
+                new Runnable(){ public void run(){ renderBlocks(blocksList); }}, audioController, pdfOpener);
             blocksList.addView(v);
             Expressive.animateListItem(v, i);
         }
@@ -657,6 +689,7 @@ public class MainActivity extends Activity {
         }
         new AlertDialog.Builder(this).setTitle("Diğer içerik türleri").setItems(labels, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
             if (BlockRegistry.AUDIO.equals(types[which])) showAudioSourceChooser();
+            else if (BlockRegistry.PDF.equals(types[which])) pickPdf();
             else addBlock(types[which]);
         }}).show();
     }
@@ -749,6 +782,221 @@ public class MainActivity extends Activity {
             @Override public void onInvalid(String message) {
                 store.discardAttachment(file);
                 toast(message);
+            }
+        });
+    }
+
+    private void pickPdf() {
+        if (viewMode || currentDoc == null) return;
+        pendingPdfNoteId = currentDoc.meta.id;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf"});
+        try {
+            startActivityForResult(intent, REQ_PICK_PDF);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+            fallback.setType("*/*");
+            try {
+                startActivityForResult(fallback, REQ_PICK_PDF);
+            } catch (ActivityNotFoundException | SecurityException fallbackError) {
+                toast("PDF seçici açılamadı");
+            }
+        }
+    }
+
+    private void handlePickedPdf(final Uri uri, int flags) {
+        final String noteId = pendingPdfNoteId;
+        pendingPdfNoteId = null;
+        if (noteId == null) {
+            toast("PDF eklenecek not bulunamadı");
+            return;
+        }
+        String mime = getContentResolver().getType(uri);
+        String displayName = queryDisplayName(uri);
+        String extension = extensionOf(displayName);
+        boolean pdfMime = mime != null && ("application/pdf".equals(mime) || "application/x-pdf".equals(mime));
+        if (mime != null && !pdfMime && !"pdf".equals(extension) && !"application/octet-stream".equals(mime)) {
+            toast("Seçilen dosya PDF değil");
+            return;
+        }
+        takePersistableReadPermission(uri, flags);
+        final File[] imported = new File[1];
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    InputStream in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new IOException("PDF dosyası açılamadı");
+                    try {
+                        imported[0] = store.importAttachment(in, "pdf");
+                    } finally {
+                        try { in.close(); } catch (Exception ignored) {}
+                    }
+                    final int pages = PdfExport.getPageCount(imported[0]);
+                    if (pages <= 0) throw new IOException("PDF'de sayfa bulunamadı");
+                    handler.post(new Runnable() {
+                        public void run() {
+                            Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
+                                    ? currentDoc : store.loadNote(noteId);
+                            if (doc == null) {
+                                store.discardAttachment(imported[0]);
+                                toast("Not bulunamadı; PDF eklenmedi");
+                                return;
+                            }
+                            Models.Block block = BlockRegistry.create(BlockRegistry.PDF);
+                            try {
+                                block.data.put("name", imported[0].getName());
+                                block.data.put("pageCount", pages);
+                                block.data.put("caption", "");
+                                block.data.put("source", "file");
+                            } catch (Exception ignored) {}
+                            doc.blocks.add(block);
+                            if (currentDoc == doc) {
+                                dirty = true;
+                                scheduleSave();
+                                renderEditor();
+                            } else {
+                                store.saveNote(doc);
+                            }
+                            toast("PDF eklendi: " + pages + " sayfa");
+                        }
+                    });
+                } catch (final Exception e) {
+                    if (imported[0] != null) store.discardAttachment(imported[0]);
+                    handler.post(new Runnable() {
+                        public void run() {
+                            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                            toast("PDF eklenemedi: " + message);
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void openPdfViewer(final Models.Block block) {
+        if (block == null || currentDoc == null) return;
+        final Models.NoteDoc note = currentDoc;
+        File file = store.attachmentFile(block.data.optString("name", ""));
+        if (!file.exists()) {
+            toast("PDF dosyası bulunamadı");
+            return;
+        }
+        if (pdfViewer != null) pdfViewer.dismiss();
+        pdfViewer = new PdfViewer(this, store, block, !viewMode, new PdfViewer.Callback() {
+            public void onChanged() { onPdfBlockChanged(note, block); }
+            public void onExport(Models.Block pdfBlock) {
+                startAnnotatedPdfExport(note.meta.id, pdfBlock);
+            }
+            public void onDismiss() {
+                if (currentDoc != null && "editor".equals(currentScreen)
+                        && note.meta.id.equals(currentDoc.meta.id)) {
+                    if (pdfViewerClosing) pdfViewerNeedsRefresh = true;
+                    else if (!isFinishing() && !isDestroyed()) renderEditor();
+                }
+            }
+        });
+        pdfViewer.show();
+    }
+
+    private void onPdfBlockChanged(Models.NoteDoc original, Models.Block changed) {
+        if (original == null || changed == null) return;
+        Models.NoteDoc targetDoc = currentDoc;
+        if (targetDoc == null || !original.meta.id.equals(targetDoc.meta.id)) {
+            targetDoc = store.loadNote(original.meta.id);
+        }
+        if (targetDoc == null) return;
+        Models.Block target = null;
+        for (Models.Block block : targetDoc.blocks) {
+            if (changed.id.equals(block.id)) {
+                target = block;
+                break;
+            }
+        }
+        if (target != null && target != changed) {
+            try {
+                JSONArray annotations = changed.data.optJSONArray("annotations");
+                target.data.put("annotations", annotations == null ? new JSONArray() : annotations);
+                target.data.put("pageCount", changed.data.optInt("pageCount", 0));
+            } catch (Exception ignored) {}
+        }
+        if (currentDoc != null && original.meta.id.equals(currentDoc.meta.id)) {
+            dirty = true;
+            saveNowIfDirty();
+        } else {
+            store.saveNote(targetDoc);
+        }
+    }
+
+    private void startAnnotatedPdfExport(String noteId, Models.Block block) {
+        if (block == null || block.data.optString("name", "").isEmpty()) return;
+        saveNowIfDirty();
+        pendingPdfExportNoteId = noteId;
+        pendingPdfExportBlockId = block.id;
+        try {
+            createDoc("application/pdf", safeName(noteId) + "-aciklamali.pdf", REQ_EXPORT_ANNOTATED_PDF);
+        } catch (Exception e) {
+            pendingPdfExportNoteId = null;
+            pendingPdfExportBlockId = null;
+            toast("PDF dışa aktarma penceresi açılamadı");
+        }
+    }
+
+    private void exportAnnotatedPdf(final Uri uri) {
+        final String noteId = pendingPdfExportNoteId;
+        final String blockId = pendingPdfExportBlockId;
+        pendingPdfExportNoteId = null;
+        pendingPdfExportBlockId = null;
+        if (noteId == null || blockId == null) {
+            toast("PDF dışa aktarma bilgileri bulunamadı");
+            return;
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                OutputStream output = null;
+                try {
+                    Models.NoteDoc doc = store.loadNote(noteId);
+                    Models.Block selected = null;
+                    if (doc != null) {
+                        for (Models.Block block : doc.blocks) {
+                            if (blockId.equals(block.id) && BlockRegistry.PDF.equals(block.type)) {
+                                selected = block;
+                                break;
+                            }
+                        }
+                    }
+                    if (selected == null) throw new IOException("PDF bloğu bulunamadı");
+                    File file = store.attachmentFile(selected.data.optString("name", ""));
+                    if (!file.exists()) throw new IOException("PDF dosyası bulunamadı");
+                    JSONArray copy = new JSONArray();
+                    JSONArray source = selected.data.optJSONArray("annotations");
+                    if (source != null) copy = new JSONArray(source.toString());
+                    output = getContentResolver().openOutputStream(uri, "wt");
+                    if (output == null) throw new IOException("Çıktı dosyası açılamadı");
+                    PdfExport.exportAnnotated(file, copy, output);
+                    handler.post(new Runnable() {
+                        public void run() { toast("Açıklamalı PDF dışa aktarıldı"); }
+                    });
+                } catch (final Exception e) {
+                    pdfExportError(e);
+                } catch (final OutOfMemoryError e) {
+                    pdfExportError(new IOException("PDF çok büyük; bellek yetmedi"));
+                } finally {
+                    if (output != null) {
+                        try { output.close(); } catch (Exception ignored) {}
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private void pdfExportError(final Throwable error) {
+        handler.post(new Runnable() {
+            public void run() {
+                String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+                toast("Açıklamalı PDF oluşturulamadı: " + message);
             }
         });
     }
@@ -1162,12 +1410,22 @@ public class MainActivity extends Activity {
         if (resultCode != RESULT_OK || data == null) {
             if (requestCode == REQ_PICK_AUDIO) pendingAudioNoteId = null;
             if (requestCode == REQ_PICK_IMAGE) pendingImageBlock = null;
+            if (requestCode == REQ_PICK_PDF) pendingPdfNoteId = null;
+            if (requestCode == REQ_EXPORT_ANNOTATED_PDF) {
+                pendingPdfExportNoteId = null;
+                pendingPdfExportBlockId = null;
+            }
             return;
         }
         Uri uri = data.getData();
         if (uri == null) {
             if (requestCode == REQ_PICK_AUDIO) pendingAudioNoteId = null;
             if (requestCode == REQ_PICK_IMAGE) pendingImageBlock = null;
+            if (requestCode == REQ_PICK_PDF) pendingPdfNoteId = null;
+            if (requestCode == REQ_EXPORT_ANNOTATED_PDF) {
+                pendingPdfExportNoteId = null;
+                pendingPdfExportBlockId = null;
+            }
             return;
         }
         try {
@@ -1175,6 +1433,10 @@ public class MainActivity extends Activity {
                 handlePickedImage(uri, data.getFlags());
             } else if (requestCode == REQ_PICK_AUDIO) {
                 handlePickedAudio(uri, data.getFlags());
+            } else if (requestCode == REQ_PICK_PDF) {
+                handlePickedPdf(uri, data.getFlags());
+            } else if (requestCode == REQ_EXPORT_ANNOTATED_PDF) {
+                exportAnnotatedPdf(uri);
             } else if (requestCode == REQ_EXPORT_JSON) {
                 String payload = "__all__".equals(pendingExportNoteId) ? buildAllJson() : buildNoteJson(pendingExportNoteId);
                 writeUri(uri, payload.getBytes("UTF-8"));

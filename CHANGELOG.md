@@ -1,5 +1,18 @@
 # Değişiklik Günlüğü
 
+## 2.3.0 (versionCode 22)
+- SAF ile PDF seçme, kalıcı ek kopyası ve PDF blok türü eklendi.
+- Uygulama içi sayfa görüntüleyici: gezinme, zoom/kaydırma ve kolay kapatma.
+- Metin notu, vurgu, altını çizme ve serbest çizim açıklamaları normalized
+  koordinatlarla not JSON'unda kalıcı saklanır.
+- Açıklamalı PDF dışa aktarma eklendi; çıktılar rasterize sayfalardır. Büyük
+  PDF'lerde bellek bütçesine göre sayfa çözünürlüğü küçültülür veya işlem reddedilir.
+- PDF ekleri mevcut JSON/ZIP yedekleme ve yetim ek temizliği kayıtlarına bağlandı.
+- Android 6–9 için `setTextCursorDrawable` API 29 kontrolü eklendi.
+- Test: derleme/imza; Android 16 cihazda PDF seçme, iki sayfa render/zoom,
+  dört açıklama türü, kalıcılık ve açıklamalı PDF dosya yapısı smoke testleri.
+  ZIP/PDF içe-dışa aktarma akışı statik incelendi; ayrı cihaz testi yapılmadı.
+
 ## 2.2.0 (versionCode 21)
 - Blok metadata ve Markdown/HTML kodlama merkezi `BlockRegistry` / `BlockCodec`
   üzerinden yönetiliyor; ses bloğu ve ek dosya işlemleri bu yapıya eklendi.

@@ -82,6 +82,14 @@ public final class BlockCodec {
                 sb.append("[Ses: ").append(name).append("](attachments/")
                         .append(Store.safeAttachmentName(name)).append(")\n\n");
             }
+        } else if (BlockRegistry.PDF.equals(block.type)) {
+            String name = block.data.optString("name", "");
+            if (name.isEmpty()) {
+                sb.append("[PDF dosyası yok]\n\n");
+            } else {
+                sb.append("[PDF: ").append(block.data.optString("caption", name)).append("](attachments/")
+                        .append(Store.safeAttachmentName(name)).append(")\n\n");
+            }
         } else if (BlockRegistry.DRAWING.equals(block.type)) {
             sb.append("[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]\n\n```svg\n")
                     .append(block.data.optString("svg", "")).append("\n```\n\n");
@@ -167,6 +175,17 @@ public final class BlockCodec {
                 sb.append("<figure><audio controls preload='metadata' src='attachments/")
                         .append(esc(safeName)).append("'></audio><figcaption>")
                         .append(esc(caption.isEmpty() ? name : caption)).append("</figcaption></figure>");
+            }
+        } else if (BlockRegistry.PDF.equals(block.type)) {
+            String name = block.data.optString("name", "");
+            if (name.isEmpty()) {
+                sb.append("<p>PDF dosyası yok</p>");
+            } else {
+                String safeName = Store.safeAttachmentName(name);
+                sb.append("<figure><a href='attachments/").append(esc(safeName))
+                        .append("' type='application/pdf'>PDF: ")
+                        .append(esc(block.data.optString("caption", name))).append("</a>")
+                        .append("<figcaption>Açıklamalar JSON/ZIP yedeklerinde korunur.</figcaption></figure>");
             }
         } else if (BlockRegistry.DRAWING.equals(block.type)) {
             sb.append(block.data.optString("svg", "<div>[Çizim]</div>"));
