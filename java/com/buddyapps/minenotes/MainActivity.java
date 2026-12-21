@@ -25,6 +25,7 @@ import org.json.*;
 import java.io.*;
 import java.util.*;
 import java.util.zip.*;
+import java.lang.reflect.*;
 
 public class MainActivity extends Activity {
     private static final int REQ_PICK_IMAGE = 101;
@@ -69,13 +70,32 @@ public class MainActivity extends Activity {
         advancedMode = prefs.getBoolean("advanced", false);
         store = new Store(this);
         store.purgeExpiredTrash();
+        // Android 13+ (API 33): predictive back callback. Android 6-12 uses onBackPressed() below.
+        // Reflection kullanılıyor: API 23-32 Dalvik doğrulamasında eksik sınıf hatası olmasın.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                new android.window.OnBackInvokedCallback() {
-                    @Override public void onBackInvoked() { handleBackNavigation(); }
-                }
-            );
+            try {
+                final Object dispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher").invoke(this);
+                Class<?> cbClass = Class.forName("android.window.OnBackInvokedCallback");
+                final Object callback = java.lang.reflect.Proxy.newProxyInstance(
+                        cbClass.getClassLoader(), new Class<?>[]{cbClass},
+                        new java.lang.reflect.InvocationHandler() {
+                            public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+                                String name = method.getName();
+                                if ("onBackInvoked".equals(name)) { handleBackNavigation(); return null; }
+                                if ("hashCode".equals(name)) return System.identityHashCode(proxy);
+                                if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
+                                if ("toString".equals(name)) return "MINE Note back callback";
+                                return null;
+                            }
+                        });
+                java.lang.reflect.Method reg = dispatcher.getClass().getMethod(
+                        "registerOnBackInvokedCallback", int.class, cbClass);
+                java.lang.reflect.Field prio = Class.forName("android.window.OnBackInvokedDispatcher")
+                        .getField("PRIORITY_DEFAULT");
+                reg.invoke(dispatcher, prio.getInt(null), callback);
+            } catch (Throwable ignored) {
+                // Geri tuşu onBackPressed() ile çalışmaya devam eder.
+            }
         }
 
         // Durability: SAF picker / rotation / low-memory recreation can destroy the
@@ -896,7 +916,7 @@ public class MainActivity extends Activity {
 
         box.addView(sectionTitle("Hakkında"));
         TextView about = new TextView(this);
-        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 10+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
+        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
         about.setTextSize(12); about.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
         about.setOnLongClickListener(new View.OnLongClickListener(){ public boolean onLongClick(View v){ eggOnAboutLongPress(); return true; }});
         box.addView(about);
