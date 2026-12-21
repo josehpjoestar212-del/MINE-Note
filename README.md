@@ -1,5 +1,7 @@
 # MINE Note
 
+Bu proje tamamen benim keyfime göre yapılmış, keyfi giden bir hobi projesidir; AI desteğiyle yapılmıştır.
+
 Android için hafif, çevrimdışı çalışan, blok tabanlı bir not uygulaması.
 Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video ve bağlantı
 bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
