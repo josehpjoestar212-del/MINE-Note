@@ -21,6 +21,7 @@ Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Ge
 - **Ses özellikleri**: sistem konuşma tanıma ile sesli yazma, manuel ses kaydı,
   kompakt oynatıcı/seek ve SAF ile ses dosyası ekleme.
 - **Medya seçimi**: SAF ile fotoğraf/video seçimi ve kalıcı ek kopyası.
+- **Medya codec incelemesi**: Ses/video dosyalarında container, track ve cihaz decoder bilgisi; desteklenmeyen veya bozuk dosyalarda anlaşılır hata.
 - **PDF**: SAF ile PDF ekleme, sayfa gezinme/zoom ve uygulama içi görüntüleyici.
 - **PDF açıklamaları**: metin notu, vurgu, altını çizme ve serbest çizim; normalized
   koordinatlarla JSON'da kalıcı saklanır. Açıklamalı PDF dışa aktarma rasterize edilir.
@@ -93,6 +94,7 @@ kaynak `java/`, kaynaklar `res/` klasörlerindedir.
   `onBackPressed()` akışı kullanılır.
 - Sesli yazma çevrimdışı desteği cihazın konuşma servisine ve dil paketlerine bağlıdır.
 - Android 6–15/17 ve farklı dosya yöneticilerinde tam test matrisi yoktur.
+- Medya doğrulaması container + `MediaPlayer.prepareAsync()` seviyesindedir; tam kod çözme her stream için garanti edilmez. 20 sn hazırlık zaman aşımı yavaş dosyaları reddedebilir.
 - Açıklamalı PDF dışa aktarma, framework'ün mevcut sayfaları doğrudan kopyalayamaması
   nedeniyle sayfaları rasterize eder. Çok sayfalık büyük PDF'lerde çıktı sayfaları
   bellek bütçesine göre küçültülür; çok büyük dosyalarda dışa aktarma reddedilebilir.

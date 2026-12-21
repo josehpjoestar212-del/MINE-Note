@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private String pendingPdfNoteId = null;
     private String pendingPdfExportNoteId = null;
     private String pendingPdfExportBlockId = null;
+    private boolean destroyed = false;
     private final BlockEditor.PdfOpener pdfOpener = new BlockEditor.PdfOpener() {
         public void open(Models.Block block) { openPdfViewer(block); }
     };
@@ -253,17 +254,20 @@ public class MainActivity extends Activity {
             pdfViewer.dismiss();
             pdfViewer = null;
         }
+        BlockEditor.releaseVideoPlayback();
         if (audioController != null) audioController.onHostPause();
         saveNowIfDirty();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
+        destroyed = true;
         pdfViewerClosing = true;
         if (pdfViewer != null) {
             pdfViewer.dismiss();
             pdfViewer = null;
         }
+        BlockEditor.clearVideoPlayback();
         if (audioController != null) audioController.release();
         super.onDestroy();
     }
@@ -416,6 +420,8 @@ public class MainActivity extends Activity {
 
     /** Ekran geçişleri: her sayfa kendi animasyonuyla girer. */
     private void setContent(View v, int kind) {
+        // Editör zaten renderBlocks içinde video player'larını yeniliyor; diğer sayfaya geçişte durdur.
+        if (kind != 3) BlockEditor.releaseVideoPlayback();
         content.removeAllViews();
         content.addView(v);
         Expressive.animateScreen(v, kind);
@@ -600,6 +606,7 @@ public class MainActivity extends Activity {
     }
 
     private void renderBlocks(final LinearLayout blocksList) {
+        BlockEditor.releaseVideoPlayback();
         blocksList.removeAllViews();
         if (currentDoc == null) return;
         for (int i=0;i<currentDoc.blocks.size();i++) {
@@ -727,14 +734,19 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "application/ogg", "application/x-flac", "application/flac"});
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "application/ogg", "application/x-ogg",
+                "application/flac", "application/x-flac", "application/opus", "application/mp4"});
         try {
             startActivityForResult(intent, REQ_PICK_AUDIO);
-        } catch (ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException | SecurityException e) {
             Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
             fallback.addCategory(Intent.CATEGORY_OPENABLE);
             fallback.setType("*/*");
-            startActivityForResult(fallback, REQ_PICK_AUDIO);
+            try {
+                startActivityForResult(fallback, REQ_PICK_AUDIO);
+            } catch (ActivityNotFoundException | SecurityException fallbackError) {
+                toast("Ses seçici açılamadı");
+            }
         }
     }
 
@@ -746,44 +758,86 @@ public class MainActivity extends Activity {
             return;
         }
         String mime = getContentResolver().getType(uri);
-        if (mime != null && !isAudioMime(mime)) {
+        String displayName = queryDisplayName(uri);
+        final String extension = extForAudio(mime, displayName);
+        if (mime != null && !isAudioMime(mime) && !"application/octet-stream".equals(mime)
+                && !isAudioExtension(extension)) {
             throw new IOException("Seçilen dosya ses dosyası değil");
         }
-        String extension = extForAudio(mime, queryDisplayName(uri));
+        takePersistableReadPermission(uri, flags);
+        new Thread(new Runnable() {
+            public void run() {
+                File copied;
+                try {
+                    copied = copyUriToTemp(uri, extension);
+                } catch (final Exception e) {
+                    handler.post(new Runnable() {
+                        public void run() { toast("Ses dosyası kopyalanamadı: " + e.getMessage()); }
+                    });
+                    return;
+                }
+                final File temp = copied;
+                handler.post(new Runnable() {
+                    public void run() {
+                        if (destroyed || isFinishing()) {
+                            store.discardAttachment(temp);
+                            return;
+                        }
+                        audioController.validateAudioDetailed(temp, new MediaInspector.ValidationCallback() {
+                            @Override public void onValid(MediaInspector.Info info) {
+                                if (destroyed || isFinishing()) {
+                                    store.discardAttachment(temp);
+                                    return;
+                                }
+                                File committed;
+                                try {
+                                    committed = store.commitAttachment(temp);
+                                } catch (Exception e) {
+                                    store.discardAttachment(temp);
+                                    toast("Ses dosyası kalıcı yapılamadı: " + e.getMessage());
+                                    return;
+                                }
+                                info.file = committed;
+                                Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
+                                        ? currentDoc : store.loadNote(noteId);
+                                if (doc == null) {
+                                    store.discardAttachment(committed);
+                                    toast("Not bulunamadı; ses dosyası eklenmedi");
+                                    return;
+                                }
+                                Models.Block block = BlockRegistry.create(BlockRegistry.AUDIO);
+                                try {
+                                    block.data.put("name", committed.getName());
+                                    block.data.put("duration", info.durationMs);
+                                    block.data.put("source", "file");
+                                    block.data.put("media", info.toJson());
+                                    block.data.put("container", info.container);
+                                    block.data.put("codecSummary", info.codecSummary());
+                                } catch (Exception ignored) {}
+                                doc.blocks.add(block);
+                                onAudioNoteChanged(doc);
+                                if (currentDoc == doc) renderEditor();
+                                toast("Ses dosyası eklendi: " + info.container);
+                            }
+                            @Override public void onInvalid(String message) {
+                                store.discardAttachment(temp);
+                                if (!destroyed && !isFinishing() && !MediaInspector.CANCELLED.equals(message)) toast(message);
+                            }
+                        });
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private File copyUriToTemp(Uri uri, String extension) throws IOException {
         InputStream in = getContentResolver().openInputStream(uri);
-        if (in == null) throw new IOException("Ses dosyası açılamadı");
-        final File file;
+        if (in == null) throw new IOException("Dosya açılamadı");
         try {
-            file = store.importAttachment(in, extension);
+            return store.writeAttachmentTemp(in, extension);
         } finally {
             try { in.close(); } catch (Exception ignored) {}
         }
-        takePersistableReadPermission(uri, flags);
-        audioController.validateAudio(file, new NoteAudioController.ValidationCallback() {
-            @Override public void onValid(File validFile, int durationMs) {
-                Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
-                        ? currentDoc : store.loadNote(noteId);
-                if (doc == null) {
-                    store.discardAttachment(validFile);
-                    toast("Not bulunamadı; ses dosyası eklenmedi");
-                    return;
-                }
-                Models.Block block = BlockRegistry.create(BlockRegistry.AUDIO);
-                try {
-                    block.data.put("name", validFile.getName());
-                    block.data.put("duration", durationMs);
-                    block.data.put("source", "file");
-                } catch (Exception ignored) {}
-                doc.blocks.add(block);
-                onAudioNoteChanged(doc);
-                if (currentDoc == doc) renderEditor();
-                toast("Ses dosyası eklendi");
-            }
-            @Override public void onInvalid(String message) {
-                store.discardAttachment(file);
-                toast(message);
-            }
-        });
     }
 
     private void pickPdf() {
@@ -1025,26 +1079,36 @@ public class MainActivity extends Activity {
         if (mime != null) {
             String sub = mime.toLowerCase(Locale.ROOT);
             if (sub.contains("mpeg") || sub.contains("mp3")) return "mp3";
-            if (sub.contains("mp4") || sub.contains("m4a")) return "m4a";
+            if (sub.contains("mp4") || sub.contains("m4a") || sub.contains("latm")) return "m4a";
             if (sub.contains("wav")) return "wav";
-            if (sub.contains("ogg")) return "ogg";
             if (sub.contains("opus")) return "opus";
             if (sub.contains("flac")) return "flac";
+            if (sub.contains("vorbis") || sub.contains("ogg")) return "ogg";
             if (sub.contains("aac")) return "aac";
+            if (sub.contains("amr")) return "amr";
+            if (sub.contains("eac3")) return "eac3";
+            if (sub.contains("ac3")) return "ac3";
+            if (sub.contains("dts")) return "dts";
         }
         return "audio";
     }
 
     private static boolean isAudioMime(String mime) {
         String value = mime.toLowerCase(Locale.ROOT);
+        if (value.startsWith("audio/midi") || value.startsWith("audio/x-midi")) return false;
         return value.startsWith("audio/") || "application/ogg".equals(value)
-                || "application/x-flac".equals(value) || "application/flac".equals(value);
+                || "application/x-ogg".equals(value) || "application/x-flac".equals(value)
+                || "application/flac".equals(value) || "application/opus".equals(value)
+                || "application/mp4".equals(value);
     }
 
     private static boolean isAudioExtension(String ext) {
-        return "mp3".equals(ext) || "m4a".equals(ext) || "aac".equals(ext) || "wav".equals(ext)
-                || "ogg".equals(ext) || "opus".equals(ext) || "flac".equals(ext)
-                || "3gp".equals(ext) || "amr".equals(ext) || "webm".equals(ext);
+        return "mp3".equals(ext) || "mp2".equals(ext) || "m4a".equals(ext) || "aac".equals(ext)
+                || "wav".equals(ext) || "wave".equals(ext) || "ogg".equals(ext) || "oga".equals(ext)
+                || "opus".equals(ext) || "weba".equals(ext) || "flac".equals(ext)
+                || "3gp".equals(ext) || "3g2".equals(ext) || "amr".equals(ext) || "awb".equals(ext)
+                || "webm".equals(ext) || "ac3".equals(ext) || "eac3".equals(ext)
+                || "dts".equals(ext) || "mka".equals(ext);
     }
 
     private void takePersistableReadPermission(Uri uri, int flags) {
@@ -1317,6 +1381,11 @@ public class MainActivity extends Activity {
         box.addView(sectionTitle("Vurgu rengi"));
         box.addView(accentRow());
 
+        box.addView(sectionTitle("Medya codec desteği"));
+        box.addView(actionRow("Cihazın decoder listesini göster", new Runnable() {
+            public void run() { showMediaCapabilities(); }
+        }));
+
         box.addView(sectionTitle("Veri ve dışa aktarma"));
         TextView info = new TextView(this);
         info.setText("Notlar cihazda yerel olarak saklanır (JSON). Dışa aktarma: JSON/Markdown/HTML/ZIP. İçe aktarma: JSON ve ZIP yedeği (ekler dahil). Karma içerik (çizim SVG, grafik veri, tablolar) JSON/ZIP içinde korunur. Markdown'da çizim/grafik özet+JSON olarak yer alır.");
@@ -1338,6 +1407,31 @@ public class MainActivity extends Activity {
 
         sv.addView(box);
         setContent(sv, 4); // Ayarlar: büyüyerek
+    }
+
+    private void showMediaCapabilities() {
+        toast("Codec listesi yükleniyor...");
+        new Thread(new Runnable() {
+            public void run() {
+                final String report = MediaInspector.decoderReport();
+                handler.post(new Runnable() {
+                    public void run() {
+                        if (isFinishing() || isDestroyed()) return;
+                        ScrollView scroll = new ScrollView(MainActivity.this);
+                        TextView text = new TextView(MainActivity.this);
+                        text.setText(report.length() > 20000 ? report.substring(0, 20000) + "\n..." : report);
+                        text.setTextSize(12);
+                        text.setPadding(dp(16), dp(12), dp(16), dp(12));
+                        scroll.addView(text);
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("Medya codec desteği")
+                                .setView(scroll)
+                                .setPositiveButton("Kapat", null)
+                                .show();
+                    }
+                });
+            }
+        }).start();
     }
 
     private View accentRow() {
@@ -1470,7 +1564,8 @@ public class MainActivity extends Activity {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*", "video/x-matroska", "video/webm", "video/3gpp",
+                "video/quicktime", "video/x-msvideo", "video/mpeg", "application/x-matroska", "application/webm"});
         try {
             startActivityForResult(i, REQ_PICK_IMAGE);
         } catch (ActivityNotFoundException | SecurityException e) {
@@ -1478,7 +1573,6 @@ public class MainActivity extends Activity {
             Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
             fallback.addCategory(Intent.CATEGORY_OPENABLE);
             fallback.setType("*/*");
-            fallback.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
             try {
                 startActivityForResult(fallback, REQ_PICK_IMAGE);
             } catch (ActivityNotFoundException | SecurityException fallbackError) {
@@ -1508,13 +1602,16 @@ public class MainActivity extends Activity {
 
     private static boolean isImageExtension(String ext) {
         return "jpg".equals(ext) || "jpeg".equals(ext) || "png".equals(ext) || "webp".equals(ext)
-                || "gif".equals(ext) || "bmp".equals(ext);
+                || "gif".equals(ext) || "bmp".equals(ext) || "heic".equals(ext)
+                || "heif".equals(ext) || "avif".equals(ext);
     }
 
     private static boolean isVideoExtension(String ext) {
-        return "mp4".equals(ext) || "webm".equals(ext) || "3gp".equals(ext)
-                || "mkv".equals(ext) || "mov".equals(ext) || "mpeg".equals(ext)
-                || "mpg".equals(ext) || "avi".equals(ext);
+        return "mp4".equals(ext) || "m4v".equals(ext) || "webm".equals(ext) || "3gp".equals(ext)
+                || "3g2".equals(ext) || "mkv".equals(ext) || "mov".equals(ext) || "mpeg".equals(ext)
+                || "mpg".equals(ext) || "avi".equals(ext) || "wmv".equals(ext) || "flv".equals(ext)
+                || "m2ts".equals(ext) || "mts".equals(ext) || "ts".equals(ext) || "vob".equals(ext)
+                || "ogv".equals(ext);
     }
 
     private static boolean isSupportedMediaExtension(String ext) {
@@ -1531,7 +1628,8 @@ public class MainActivity extends Activity {
 
     private static boolean isVideoMedia(String mime, String displayName) {
         String type = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
-        if (type.startsWith("video/")) return true;
+        if (type.startsWith("video/") || "application/x-matroska".equals(type)
+                || "application/webm".equals(type)) return true;
         if (type.startsWith("image/")) return false;
         return isVideoExtension(extensionOf(displayName));
     }
@@ -1550,29 +1648,121 @@ public class MainActivity extends Activity {
             toast("Medya eklenecek not bulunamadı");
             return;
         }
+        final String noteId = currentDoc.meta.id;
         String type = getContentResolver().getType(uri);
         String displayName = queryDisplayName(uri);
-        boolean video = isVideoMedia(type, displayName);
-        String ext = extForMedia(type, displayName, video);
-        InputStream in = getContentResolver().openInputStream(uri);
-        if (in == null) throw new IOException("Dosya açılamadı");
-        File f;
-        try { f = store.importAttachment(in, ext); } finally { try { in.close(); } catch (Exception ignored) {} }
+        final boolean video = isVideoMedia(type, displayName);
+        final String extension = extForMedia(type, displayName, video);
         takePersistableReadPermission(uri, flags);
-        if (currentDoc == null) {
-            store.discardAttachment(f);
-            toast("Medya eklenecek not bulunamadı");
-            return;
-        }
-        Models.Block b = pendingImageBlock != null ? pendingImageBlock : BlockRegistry.create(BlockRegistry.IMAGE);
-        try {
-            b.data.put("name", f.getName());
-            b.data.put("kind", video ? "video" : "image");
-        } catch (Exception ignored) {}
-        if (pendingImageBlock == null || !currentDoc.blocks.contains(b)) currentDoc.blocks.add(b);
-        pendingImageBlock = null;
-        dirty = true; scheduleSave(); renderEditor();
-        toast(video ? "Video eklendi" : "Fotoğraf eklendi");
+        new Thread(new Runnable() {
+            public void run() {
+                File copied;
+                try {
+                    copied = copyUriToTemp(uri, extension);
+                } catch (final Exception e) {
+                    handler.post(new Runnable() {
+                        public void run() { toast("Medya kopyalanamadı: " + e.getMessage()); }
+                    });
+                    return;
+                }
+                final File temp = copied;
+                if (video) {
+                    handler.post(new Runnable() {
+                        public void run() {
+                            if (destroyed || isFinishing()) {
+                                store.discardAttachment(temp);
+                                return;
+                            }
+                            audioController.validateVideoDetailed(temp, new MediaInspector.ValidationCallback() {
+                                @Override public void onValid(MediaInspector.Info info) {
+                                    if (destroyed || isFinishing()) {
+                                        store.discardAttachment(temp);
+                                        return;
+                                    }
+                                    File committed;
+                                    try {
+                                        committed = store.commitAttachment(temp);
+                                    } catch (Exception e) {
+                                        store.discardAttachment(temp);
+                                        toast("Video kalıcı yapılamadı: " + e.getMessage());
+                                        return;
+                                    }
+                                    info.file = committed;
+                                    Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
+                                            ? currentDoc : store.loadNote(noteId);
+                                    if (doc == null) {
+                                        store.discardAttachment(committed);
+                                        toast("Not bulunamadı; video eklenmedi");
+                                        return;
+                                    }
+                                    Models.Block block = BlockRegistry.create(BlockRegistry.IMAGE);
+                                    try {
+                                        block.data.put("name", committed.getName());
+                                        block.data.put("kind", "video");
+                                        block.data.put("duration", info.durationMs);
+                                        block.data.put("width", info.width);
+                                        block.data.put("height", info.height);
+                                        block.data.put("media", info.toJson());
+                                        block.data.put("container", info.container);
+                                        block.data.put("codecSummary", info.codecSummary());
+                                    } catch (Exception ignored) {}
+                                    doc.blocks.add(block);
+                                    onAudioNoteChanged(doc);
+                                    if (currentDoc == doc) renderEditor();
+                                    toast("Video eklendi: " + info.container);
+                                }
+                                @Override public void onInvalid(String message) {
+                                    store.discardAttachment(temp);
+                                    if (!MediaInspector.CANCELLED.equals(message)) toast(message);
+                                }
+                            });
+                        }
+                    });
+                    return;
+                }
+                final String imageError = MediaInspector.validateImage(temp);
+                if (imageError != null) {
+                    store.discardAttachment(temp);
+                    handler.post(new Runnable() {
+                        public void run() { toast(imageError); }
+                    });
+                    return;
+                }
+                handler.post(new Runnable() {
+                    public void run() {
+                        if (destroyed || isFinishing()) {
+                            store.discardAttachment(temp);
+                            return;
+                        }
+                        File committed;
+                        try {
+                            committed = store.commitAttachment(temp);
+                        } catch (Exception e) {
+                            store.discardAttachment(temp);
+                            toast("Görsel kalıcı yapılamadı: " + e.getMessage());
+                            return;
+                        }
+                        Models.NoteDoc doc = currentDoc != null && noteId.equals(currentDoc.meta.id)
+                                ? currentDoc : store.loadNote(noteId);
+                        if (doc == null) {
+                            store.discardAttachment(committed);
+                            toast("Not bulunamadı; görsel eklenmedi");
+                            return;
+                        }
+                        Models.Block block = pendingImageBlock != null ? pendingImageBlock : BlockRegistry.create(BlockRegistry.IMAGE);
+                        try {
+                            block.data.put("name", committed.getName());
+                            block.data.put("kind", "image");
+                        } catch (Exception ignored) {}
+                        if (pendingImageBlock == null || !doc.blocks.contains(block)) doc.blocks.add(block);
+                        pendingImageBlock = null;
+                        onAudioNoteChanged(doc);
+                        if (currentDoc == doc) renderEditor();
+                        toast("Fotoğraf eklendi");
+                    }
+                });
+            }
+        }).start();
     }
 
     private void writeUri(Uri uri, byte[] bytes) throws Exception {
@@ -1905,7 +2095,10 @@ public class MainActivity extends Activity {
     }
     private View pad(View v) { FrameLayout f=new FrameLayout(this); f.setPadding(dp(16),dp(8),dp(16),0); f.addView(v); return f; }
     private int dp(int v){ return Math.round(v * getResources().getDisplayMetrics().density); }
-    private void toast(String s){ Toast.makeText(this,s,Toast.LENGTH_SHORT).show(); }
+    private void toast(String s){
+        if (destroyed || isFinishing()) return;
+        Toast.makeText(this,s,Toast.LENGTH_SHORT).show();
+    }
 
     private Models.Notebook findNotebook(String id) {
         if (id == null) return null;

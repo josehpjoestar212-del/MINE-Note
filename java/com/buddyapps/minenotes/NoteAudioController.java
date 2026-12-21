@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -20,8 +21,6 @@ import android.widget.EditText;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Mikrofon, sesli yazma, kayıt ve oynatma işlemlerini tek yerde yönetir. */
 public final class NoteAudioController {
@@ -57,7 +56,7 @@ public final class NoteAudioController {
     private final Activity activity;
     private final Store store;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final ExecutorService validationExecutor = Executors.newSingleThreadExecutor();
+    private final MediaInspector mediaInspector = new MediaInspector();
 
     private MediaRecorder recorder;
     private File recordingTemp;
@@ -70,6 +69,7 @@ public final class NoteAudioController {
     private Models.Block playbackBlock;
     private PlaybackCallback playbackCallback;
     private boolean playbackPrepared;
+    private int playbackSession;
 
     private SpeechRecognizer speechRecognizer;
     private EditText speechTarget;
@@ -341,7 +341,7 @@ public final class NoteAudioController {
     }
 
     public long recordingElapsedMs() {
-        return recorder == null ? 0L : Math.max(0L, System.currentTimeMillis() - recordingStartedAt);
+        return recorder == null ? 0L : Math.max(0L, SystemClock.elapsedRealtime() - recordingStartedAt);
     }
 
     public float recordingAmplitude() {
@@ -398,7 +398,7 @@ public final class NoteAudioController {
             recordingTemp = temp;
             recordingBlock = block;
             recordingCallback = callback;
-            recordingStartedAt = System.currentTimeMillis();
+            recordingStartedAt = SystemClock.elapsedRealtime();
             startRecordingTicker();
             try { callback.onRecordingStarted(block); } catch (Exception ignored) {}
             return true;
@@ -441,7 +441,7 @@ public final class NoteAudioController {
         File temp = recordingTemp;
         Models.Block block = recordingBlock;
         RecordingCallback callback = recordingCallback;
-        long duration = Math.max(0L, System.currentTimeMillis() - recordingStartedAt);
+        long duration = Math.max(0L, SystemClock.elapsedRealtime() - recordingStartedAt);
         try {
             current.stop();
         } catch (Exception e) {
@@ -566,6 +566,7 @@ public final class NoteAudioController {
             return;
         }
         stopPlayback();
+        final int session = ++playbackSession;
         String name = block.data.optString("name", "");
         final File file = store.attachmentFile(name);
         if (name.isEmpty() || !file.exists()) {
@@ -580,22 +581,28 @@ public final class NoteAudioController {
             player.setDataSource(file.getAbsolutePath());
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer mp) {
+                    if (session != playbackSession) {
+                        try { mp.release(); } catch (Exception ignored) {}
+                        return;
+                    }
                     playbackPrepared = true;
                     if (hostPaused) {
                         notifyPlayback(STATE_PAUSED, null);
                         return;
                     }
-                    startPlaybackTicker();
                     try {
                         mp.start();
+                        startPlaybackTicker();
                         notifyPlayback(STATE_PLAYING, null);
                     } catch (Exception e) {
+                        stopPlaybackTicker();
                         notifyPlayback(STATE_IDLE, "Oynatma başlatılamadı: " + errorMessage(e));
                     }
                 }
             });
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override public void onCompletion(MediaPlayer mp) {
+                    if (session != playbackSession) return;
                     Models.Block completedBlock = playbackBlock;
                     PlaybackCallback cb = playbackCallback;
                     releasePlayback();
@@ -604,10 +611,16 @@ public final class NoteAudioController {
             });
             player.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 @Override public boolean onError(MediaPlayer mp, int what, int extra) {
+                    if (session != playbackSession) return true;
                     Models.Block failedBlock = playbackBlock;
                     PlaybackCallback cb = playbackCallback;
+                    String error = MediaInspector.playbackError(what, extra);
+                    if (failedBlock != null && failedBlock.data != null) {
+                        String codecs = failedBlock.data.optString("codecSummary", "");
+                        if (codecs.length() > 0) error += "; codec: " + codecs;
+                    }
                     releasePlayback();
-                    if (cb != null && failedBlock != null) cb.onPlaybackState(failedBlock, STATE_IDLE, "Ses oynatılamadı (" + what + ")");
+                    if (cb != null && failedBlock != null) cb.onPlaybackState(failedBlock, STATE_IDLE, error);
                     return true;
                 }
             });
@@ -669,6 +682,7 @@ public final class NoteAudioController {
     }
 
     private void releasePlayback() {
+        playbackSession++;
         stopPlaybackTicker();
         MediaPlayer current = player;
         player = null;
@@ -683,30 +697,28 @@ public final class NoteAudioController {
     // --- Dosya codec doğrulaması ---
 
     public void validateAudio(final File file, final ValidationCallback callback) {
-        if (file == null || callback == null || released) return;
-        validationExecutor.execute(new Runnable() {
-            @Override public void run() {
-                MediaPlayer candidate = new MediaPlayer();
-                try {
-                    candidate.setDataSource(file.getAbsolutePath());
-                    candidate.prepare();
-                    final int duration = Math.max(0, candidate.getDuration());
-                    mainHandler.post(new Runnable() {
-                        @Override public void run() {
-                            if (!released) callback.onValid(file, duration);
-                        }
-                    });
-                } catch (final Exception e) {
-                    mainHandler.post(new Runnable() {
-                        @Override public void run() {
-                            if (!released) callback.onInvalid("Dosya desteklenmiyor veya bozuk: " + errorMessage(e));
-                        }
-                    });
-                } finally {
-                    try { candidate.release(); } catch (Exception ignored) {}
-                }
+        if (file == null || callback == null) return;
+        if (released) { callback.onInvalid(MediaInspector.CANCELLED); return; }
+        mediaInspector.validate(file, false, new MediaInspector.ValidationCallback() {
+            @Override public void onValid(MediaInspector.Info info) {
+                callback.onValid(info.file, info.durationMs);
+            }
+            @Override public void onInvalid(String message) {
+                callback.onInvalid(message);
             }
         });
+    }
+
+    public void validateAudioDetailed(final File file, final MediaInspector.ValidationCallback callback) {
+        if (file == null || callback == null) return;
+        if (released) { callback.onInvalid(MediaInspector.CANCELLED); return; }
+        mediaInspector.validate(file, false, callback);
+    }
+
+    public void validateVideoDetailed(final File file, final MediaInspector.ValidationCallback callback) {
+        if (file == null || callback == null) return;
+        if (released) { callback.onInvalid(MediaInspector.CANCELLED); return; }
+        mediaInspector.validate(file, true, callback);
     }
 
     public void onHostPause() {
@@ -729,7 +741,7 @@ public final class NoteAudioController {
         releasePlayback();
         pendingPermissionAction = null;
         pendingPermissionError = null;
-        validationExecutor.shutdownNow();
+        mediaInspector.release();
     }
 
     private static String errorMessage(Throwable error) {

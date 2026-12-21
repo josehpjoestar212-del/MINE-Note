@@ -7,6 +7,7 @@ import java.util.*;
 
 public class Store {
     public static final long TRASH_RETENTION_MS = 5L * 24L * 60L * 60L * 1000L;
+    private static final long STALE_TEMP_ATTACHMENT_MS = 24L * 60L * 60L * 1000L;
     private static final Locale TR_LOCALE = new Locale("tr", "TR");
     private final File root;
     private final File notebooksFile;
@@ -21,6 +22,7 @@ public class Store {
         if (!notesDir.exists()) notesDir.mkdirs();
         if (!attachDir.exists()) attachDir.mkdirs();
         seedIfNeeded();
+        cleanupOrphanAttachments();
     }
 
     private void seedIfNeeded() {
@@ -292,8 +294,14 @@ public class Store {
         }
         File[] as = attachDir.listFiles();
         if (as == null) return;
+        long now = System.currentTimeMillis();
         for (File a: as) {
-            if (a.isFile() && !a.getName().endsWith(".tmp") && !used.contains(a.getName())) a.delete();
+            if (!a.isFile()) continue;
+            if (a.getName().endsWith(".tmp")) {
+                if (now - a.lastModified() >= STALE_TEMP_ATTACHMENT_MS) a.delete();
+            } else if (!used.contains(a.getName())) {
+                a.delete();
+            }
         }
     }
 
@@ -363,7 +371,8 @@ public class Store {
         } catch (Exception ignored) {}
     }
 
-    public synchronized File importAttachment(InputStream in, String ext) throws IOException {
+    /** Doğrulama tamamlanana kadar .tmp olarak tutar; backup/orphan temizlikten muaf tutulur. */
+    public synchronized File writeAttachmentTemp(InputStream in, String ext) throws IOException {
         if (in == null) throw new IOException("Dosya açılamadı");
         File tmp = createAttachmentTempFile(ext);
         try {
@@ -375,6 +384,19 @@ public class Store {
             } finally {
                 try { fos.close(); } catch (Exception ignored) {}
             }
+            return tmp;
+        } catch (IOException e) {
+            discardAttachment(tmp);
+            throw e;
+        } catch (RuntimeException e) {
+            discardAttachment(tmp);
+            throw e;
+        }
+    }
+
+    public synchronized File importAttachment(InputStream in, String ext) throws IOException {
+        File tmp = writeAttachmentTemp(in, ext);
+        try {
             return commitAttachment(tmp);
         } catch (IOException e) {
             discardAttachment(tmp);

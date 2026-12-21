@@ -30,6 +30,38 @@ public class BlockEditor {
     public interface VoidFn { void run(); }
     public interface PdfOpener { void open(Models.Block block); }
 
+    /** Ekrandaki tüm video oynatıcıları; blok yenileme/arka plana geçişte durdurulur. */
+    private static final Set<VideoView> ACTIVE_VIDEOS = new HashSet<VideoView>();
+
+    public static void releaseVideoPlayback() {
+        releaseVideoPlayback(false);
+    }
+
+    public static void clearVideoPlayback() {
+        releaseVideoPlayback(true);
+    }
+
+    private static void releaseVideoPlayback(boolean force) {
+        if (ACTIVE_VIDEOS.isEmpty()) return;
+        VideoView[] videos = ACTIVE_VIDEOS.toArray(new VideoView[ACTIVE_VIDEOS.size()]);
+        for (VideoView video : videos) {
+            if (video == null) {
+                ACTIVE_VIDEOS.remove(video);
+                continue;
+            }
+            try {
+                video.stopPlayback();
+                ACTIVE_VIDEOS.remove(video);
+            } catch (Exception ignored) {
+                if (force) {
+                    ACTIVE_VIDEOS.remove(video);
+                } else {
+                    try { video.pause(); } catch (Exception ignoredAgain) { }
+                }
+            }
+        }
+    }
+
     /** Eski API korunur; varsayılan veri artık BlockRegistry'den alınır. */
     public static Models.Block createBlock(String type) {
         return BlockRegistry.create(type);
@@ -718,6 +750,12 @@ public class BlockEditor {
             return box;
         }
 
+        String container = block.data.optString("container", "");
+        String codecs = block.data.optString("codecSummary", "");
+        if (container.length() > 0 || codecs.length() > 0) {
+            String meta = container + (codecs.length() > 0 ? " • " + codecs : "");
+            box.addView(readOnlyText(ctx, meta, muted));
+        }
         final AudioWaveView wave = new AudioWaveView(ctx);
         wave.setRecording(false);
         final TextView time = readOnlyText(ctx, "00:00 / 00:00", muted);
@@ -873,23 +911,47 @@ public class BlockEditor {
             box.addView(readOnlyText(ctx, "(video dosyası bulunamadı)", muted));
             return box;
         }
-        VideoView vv = new VideoView(ctx);
+        final TextView error = readOnlyText(ctx, "", 0xFFD32F2F);
+        error.setVisibility(View.GONE);
+        box.addView(error);
+        final VideoView vv = new VideoView(ctx);
+        ACTIVE_VIDEOS.add(vv);
         vv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 220)));
+        vv.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            @Override public void onPrepared(MediaPlayer mp) {
+                error.setVisibility(View.GONE);
+                vv.setVisibility(View.VISIBLE);
+            }
+        });
+        vv.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+            @Override public boolean onError(MediaPlayer mp, int what, int extra) {
+                String message = MediaInspector.playbackError(what, extra);
+                String codecs = block.data.optString("codecSummary", "");
+                if (codecs.length() > 0) message += "; codec: " + codecs;
+                error.setText(message);
+                error.setVisibility(View.VISIBLE);
+                vv.setVisibility(View.GONE);
+                return true;
+            }
+        });
         try {
-            vv.setVideoURI(Uri.fromFile(f));
+            vv.setVideoPath(f.getAbsolutePath());
             final MediaController mc = new MediaController(ctx);
             vv.setMediaController(mc);
             mc.setAnchorView(vv);
-            vv.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                @Override public boolean onError(MediaPlayer mp, int what, int extra) {
-                    Toast.makeText(ctx, "Video oynatılamadı", Toast.LENGTH_SHORT).show();
-                    return true;
-                }
-            });
         } catch (Exception e) {
-            box.addView(readOnlyText(ctx, "Video açılamadı: " + e.getMessage(), muted));
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            error.setText("Video açılamadı: " + message);
+            error.setVisibility(View.VISIBLE);
+            vv.setVisibility(View.GONE);
         }
         box.addView(vv);
+        String container = block.data.optString("container", "");
+        String codecs = block.data.optString("codecSummary", "");
+        if (container.length() > 0 || codecs.length() > 0) {
+            String meta = container + (codecs.length() > 0 ? " • " + codecs : "");
+            box.addView(readOnlyText(ctx, meta, muted));
+        }
         String cap = block.data.optString("caption", "");
         if (viewMode) {
             if (!cap.isEmpty()) box.addView(readOnlyText(ctx, cap, muted));

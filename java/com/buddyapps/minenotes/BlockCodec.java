@@ -162,9 +162,15 @@ public final class BlockCodec {
             sb.append("</table>");
         } else if (BlockRegistry.IMAGE.equals(block.type)) {
             String name = block.data.optString("name", "");
-            boolean video = BlockRegistry.isVideo(block);
-            sb.append("<figure><div>").append(video ? "Video: " : "Görsel: ").append(esc(name))
-                    .append("</div><figcaption>").append(esc(block.data.optString("caption", ""))).append("</figcaption></figure>");
+            String caption = block.data.optString("caption", "");
+            if (BlockRegistry.isVideo(block)) {
+                sb.append("<figure><video controls preload='metadata' src='attachments/")
+                        .append(esc(Store.safeAttachmentName(name))).append("'></video><figcaption>")
+                        .append(esc(caption.isEmpty() ? name : caption)).append("</figcaption></figure>");
+            } else {
+                sb.append("<figure><div>Görsel: ").append(esc(name))
+                        .append("</div><figcaption>").append(esc(caption)).append("</figcaption></figure>");
+            }
         } else if (BlockRegistry.AUDIO.equals(block.type)) {
             String name = block.data.optString("name", "");
             if (name.isEmpty()) {

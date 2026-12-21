@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## 2.4.0 (versionCode 23)
+- Ses/video seçiminde container, track, codec ve cihaz decoder bilgisi incelemesi eklendi.
+- `MediaExtractor` ve `MediaPlayer.prepareAsync()` ile desteklenmeyen/bozuk medya dosyalarında anlaşılır hata yönetimi sağlandı; uzantıya göre destek varsayılmıyor.
+- Geçici ek kopyaları doğrulama ve commit akışına bağlandı; destroysonrası callback, yetim dosya ve stale `.tmp` temizliği güçlendirildi.
+- Çoklu video bloklarında oynatma kaynaklarının sayfa geçişi/arka plan/destroy sırasında durdurulması eklendi.
+- HTML video çıktısı ve HEIC/HEIF/AVIF uzantı koruma düzeltmeleri yapıldı.
+- Test: derleme/imza; Android 16 cihazda OPUS oynatma/ilerleme/durdurma ve MP4/H.264/AAC blok/MediaController smoke testleri. Son derlemenin cihaz kurulumu ve Android 6–15/17, bozuk dosya, ZIP regresyonu doğrulanmadı.
+
 ## 2.3.0 (versionCode 22)
 - SAF ile PDF seçme, kalıcı ek kopyası ve PDF blok türü eklendi.
 - Uygulama içi sayfa görüntüleyici: gezinme, zoom/kaydırma ve kolay kapatma.
