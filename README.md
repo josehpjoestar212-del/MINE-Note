@@ -27,7 +27,7 @@ V1 deliberately avoids the audio, PDF, and reminder systems provided by V2. It f
 
 ## Download and installation
 
-1. Open the [MINE Note V1 release](https://github.com/ramazanefetoptasli144-dotcom/mine-note/releases/tag/v1.1.1).
+1. Open the [MINE Note V1 release](https://github.com/josehpjoestar212-del/MINE-Note/releases/tag/v1.1.1).
 2. Download `MINE-Note-V1-1.1.1.apk`.
 3. Open the APK on your Android device and allow installation from this source if Android asks for permission.
 
