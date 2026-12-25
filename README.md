@@ -27,7 +27,7 @@ This is a personal hobby project developed with AI agent assistance. The project
 
 ## Download and installation
 
-1. Open the [MINE Note V2 release](https://github.com/ramazanefetoptasli144-dotcom/mine-note/releases/tag/v2.0.7).
+1. Open the [MINE Note V2 release](https://github.com/josehpjoestar212-del/MINE-Note/releases/tag/v2.0.7).
 2. Download `MINE-Note-V2-2.0.7.apk`.
 3. Open the APK on your Android device and allow installation from this source if Android asks for permission.
 
