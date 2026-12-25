@@ -1,7 +1,9 @@
 package com.buddyapps.minenotes;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.view.ContextThemeWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -21,6 +23,7 @@ import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.TextView;
 
 /**
@@ -355,6 +358,15 @@ public final class Ui {
         return mode == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** Sistemin açık/koyu tercihini, uygulama içi geçici geçersiz kılmadan okur. */
+    public static boolean isSystemDark(Context ctx) {
+        if (ctx == null) {
+            return false;
+        }
+        int mode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return mode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     public static void setDarkMode(boolean dark) {
         sDarkOverride = dark;
     }
@@ -421,6 +433,130 @@ public final class Ui {
                 flags |= lightFlags;
             }
             decor.setSystemUiVisibility(flags);
+        }
+    }
+
+    /**
+     * Dialogs use the same light/dark base theme and tonal palette as the activity.
+     * The builder styles both create()-then-show() and direct show() call sites.
+     */
+    public static AlertDialog.Builder dialogBuilder(Context context) {
+        boolean dark = isDark(context);
+        Context themed = new ContextThemeWrapper(context,
+                dark ? android.R.style.Theme_DeviceDefault_NoActionBar
+                        : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+        return new ThemedAlertDialogBuilder(themed, dark);
+    }
+
+    private static final class ThemedAlertDialogBuilder extends AlertDialog.Builder {
+        private final boolean dark;
+
+        ThemedAlertDialogBuilder(Context context, boolean dark) {
+            super(context);
+            this.dark = dark;
+        }
+
+        @Override
+        public AlertDialog create() {
+            AlertDialog dialog = super.create();
+            styleDialog(dialog, dark);
+            return dialog;
+        }
+
+        @Override
+        public AlertDialog show() {
+            AlertDialog dialog = super.show();
+            styleDialog(dialog, dark);
+            return dialog;
+        }
+    }
+
+    private static void styleDialog(AlertDialog dialog, boolean dark) {
+        if (dialog == null) {
+            return;
+        }
+        Context context = dialog.getContext();
+        Palette p = palette(context, dark);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            styleDialogText(dialog.findViewById(android.R.id.title), p.onSurface);
+            styleDialogText(dialog.findViewById(android.R.id.message), p.onSurfaceVariant);
+            styleDialogButtons(dialog, p);
+            styleDialogList(dialog, p);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                styleDialogEditTexts(decor, p);
+            }
+        }
+    }
+
+    private static void styleDialogText(View view, int color) {
+        if (view instanceof TextView) {
+            ((TextView) view).setTextColor(color);
+        }
+    }
+
+    private static void styleDialogButtons(AlertDialog dialog, Palette p) {
+        Context context = dialog.getContext();
+        int[] ids = {android.R.id.button1, android.R.id.button2, android.R.id.button3};
+        for (int i = 0; i < ids.length; i++) {
+            View view = dialog.findViewById(ids[i]);
+            if (!(view instanceof Button)) {
+                continue;
+            }
+            Button button = (Button) view;
+            boolean filled = i == 0;
+            button.setAllCaps(false);
+            button.setTextColor(filled ? p.onPrimary : p.primary);
+            button.setBackground(rippleDrawable(context,
+                    filled ? p.primary : Color.TRANSPARENT, p.ripple, 24, Color.TRANSPARENT, 0));
+            button.setMinHeight(dp(context, 48));
+            button.setMinimumHeight(dp(context, 48));
+            button.setStateListAnimator(null);
+        }
+    }
+
+    private static void styleDialogList(final AlertDialog dialog, final Palette p) {
+        final ListView list = dialog.getListView();
+        if (list == null) {
+            return;
+        }
+        list.setDivider(new ColorDrawable(p.outlineVariant));
+        list.setDividerHeight(Math.max(1, dp(list.getContext(), 1)));
+        list.post(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    styleTextTree(list.getChildAt(i), p.onSurface);
+                }
+            }
+        });
+    }
+
+    private static void styleTextTree(View view, int color) {
+        if (view instanceof TextView && !(view instanceof Button) && !(view instanceof EditText)) {
+            ((TextView) view).setTextColor(color);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                styleTextTree(group.getChildAt(i), color);
+            }
+        }
+    }
+
+    private static void styleDialogEditTexts(View view, Palette p) {
+        if (view instanceof EditText) {
+            EditText input = (EditText) view;
+            input.setTextColor(p.onSurface);
+            input.setHintTextColor(p.onSurfaceVariant);
+            input.setBackground(roundedDrawable(view.getContext(), p.surfaceContainer, 18, p.outlineVariant, 1));
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                styleDialogEditTexts(group.getChildAt(i), p);
+            }
         }
     }
 
@@ -519,7 +655,7 @@ public final class Ui {
 
     public static LinearLayout makeCard(Context ctx, boolean dark) {
         Palette p = palette(ctx, dark);
-        return makeCard(ctx, p.card, p.outlineVariant, 16, 14);
+        return makeCard(ctx, p.card, p.outlineVariant, 20, 16);
     }
 
     public static LinearLayout makeCard(
@@ -541,8 +677,8 @@ public final class Ui {
         int stroke = Expressive.mixColors(baseColor, p.outlineVariant, 0.45f);
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Expressive.expressiveShape(baseColor, 22f, density, stroke));
-        setPaddingDp(card, 16);
+        card.setBackground(Expressive.expressiveShape(baseColor, 24f, density, stroke));
+        setPaddingDp(card, 18);
         card.setElevation(dpf(ctx, 3f));
         return card;
     }
@@ -917,8 +1053,8 @@ public final class Ui {
         et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         et.setTextColor(p.onSurface);
         et.setHintTextColor(p.onSurfaceVariant);
-        et.setBackground(roundedDrawable(ctx, p.surfaceContainer, 14, p.outlineVariant, 1));
-        setPaddingDp(et, 14, 10, 14, 10);
+        et.setBackground(roundedDrawable(ctx, p.surfaceContainer, 18, p.outlineVariant, 1));
+        setPaddingDp(et, 16, 12, 16, 12);
         return et;
     }
 

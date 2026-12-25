@@ -28,6 +28,7 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] appWidgetIds) {
+        ctx = I18n.wrap(ctx);
         if (appWidgetIds == null) return;
         for (int id : appWidgetIds) updateOne(ctx, mgr, id);
     }
@@ -35,7 +36,7 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
     private static void updateOne(Context ctx, AppWidgetManager mgr, int widgetId) {
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_notebooks);
         Store store = null;
-        try { store = new Store(ctx); } catch (Exception ignored) {}
+        try { store = new Store(ctx, false); } catch (Exception ignored) {}
         int shown = 0;
         if (store != null) {
             List<Models.Notebook> notebooks = store.listNotebooks();
@@ -48,8 +49,8 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
                     if (nb.id != null && nb.id.equals(m.notebookId)) count++;
                 }
                 RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-                row.setTextViewText(R.id.row_title, nb.name == null ? "Adsız defter" : nb.name);
-                row.setTextViewText(R.id.row_sub, count + " not");
+                row.setTextViewText(R.id.row_title, nb.name == null ? ctx.getString(R.string.untitled_note) : nb.name);
+                row.setTextViewText(R.id.row_sub, I18n.noteCount(ctx, count));
                 Intent open = new Intent(ctx, MainActivity.class);
                 open.putExtra(EXTRA_OPEN_NOTEBOOK, nb.id);
                 open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -62,8 +63,8 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
         }
         if (shown == 0) {
             RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-            row.setTextViewText(R.id.row_title, "Defter yok");
-            row.setTextViewText(R.id.row_sub, "Uygulamada bir defter oluşturun");
+            row.setTextViewText(R.id.row_title, ctx.getString(R.string.widget_no_notebooks));
+            row.setTextViewText(R.id.row_sub, ctx.getString(R.string.widget_no_notebooks_hint));
             views.addView(R.id.widget_nb_root, row);
         }
         mgr.updateAppWidget(widgetId, views);

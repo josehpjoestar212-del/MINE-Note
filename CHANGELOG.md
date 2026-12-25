@@ -1,4 +1,47 @@
-# Değişiklik Günlüğü
+# Changelog
+
+## 2.0.7 (versionCode 27)
+- Prepared the full-featured V2 release line with versionName 2.0.7.
+- Used versionCode 27 to keep Android upgrade ordering above the existing versionCode 26 installation.
+- Retained media, PDF, reminder, backup/export, Material You, and four-language features from the current V2 source.
+- Kept minSdk 23, targetSdk 36, the existing package identifier, and GPL-3.0 license.
+- Build and signature checks are required before publication; Android 6–17 device compatibility is not fully verified.
+
+## 2.6.0 (versionCode 25)
+- Sistem/Açık/Koyu tema seçimi ve kalıcı `theme_mode` tercihi eklendi; sistem
+  değişiminde `uiMode` callback ile tema yenileniyor.
+- Material You diyalogları, tema uyumlu ham widget'lar, yuvarlak giriş alanları,
+  blok kartları ve kontrast düzeltmeleri uygulandı.
+- API 31+ dinamik renk ve tüm sürümlerde manuel vurgu renkleri korundu.
+- Basit mod yalnızca temel blok seçimlerine izin verir; gelişmiş bloklar mevcut
+  içerikleri koruyarak salt okunur gösterilir. Kapsamlı mod tüm blokları açar.
+- Eski `file` medya anahtarları ve legacy yapılacak metinleri düzeltildi;
+  yeni eklenen medyanın yetim temizlik yarışına karşı koruma süresi eklendi.
+- Ayarlar renk seçimi kaydırıcısız ızgaraya alındı; bölüm başlıkları, mod düğmesi
+  ve gelişmiş blok başlıkları tema paletine bağlandı.
+- Uygulama simgesi paylaşılan Material You görselle değiştirildi; toolbar FAB’ları,
+  giriş alanları, seçim kontrolleri ve liste metinleri MD3 standardına bağlandı.
+- Bağımsız inceleme bulguları giderildi. Derleme, `aapt2` sürüm/SDK ve imza
+  doğrulaması başarılı. Android 16 cihazda açık/koyu/sistem teması, diyalog
+  temaları, manuel mavi vurgu, basit/kapsamlı geçişi, salt okunur PDF ve eski
+  `file` medya anahtarlı ZIP içe aktarma, yeni simge ve MD3 toolbar/liste
+  kontrolleri test edildi; FATAL/ANR yok. Android 6–15/17 test edilmedi.
+
+## 2.5.0 (versionCode 24)
+- JSON/ZIP içe aktarma arka plana alındı; büyük dosyalarda streaming ve sınırlı
+  bellek kullanımı iyileştirildi.
+- ZIP işleme sınırları, Base64 medya ekleri, transaction/rollback ve atomik ek
+  yazımı eklendi (`BackupManager.java`).
+- Bozuk/uyumsuz girdilerde mevcut veriyi koruyan hata yönetimi ve anlaşılır
+  mesajlar güçlendirildi; path traversal ve yetkisiz yol yazımı engellendi.
+- Veri kaybına yol açabilecek sessiz fallback kaldırıldı; atomik kayıt, ID/path
+  güvenliği ve eski ek referanslarının korunması düzeltildi.
+- Markdown/HTML/PDF dışa aktarma kodlaması ve büyük PDF bellek tahmini
+  iyileştirildi; açıkça boş blok listesi korunuyor.
+- Test: derleme/imza ve `aapt2` sürüm/SDK doğrulaması başarılı. Android 16
+  cihazda geçerli JSON/ZIP içe aktarma, medya blokları, JSON dışa aktarma,
+  bozuk JSON/ZIP, eksik ek, path traversal ve boş blok listesi doğrulandı.
+  Hatalı girdilerde anlaşılır hata mesajı gösterildi; boş not açıldı.
 
 ## 2.4.0 (versionCode 23)
 - Ses/video seçiminde container, track, codec ve cihaz decoder bilgisi incelemesi eklendi.

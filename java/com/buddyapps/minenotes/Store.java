@@ -8,41 +8,53 @@ import java.util.*;
 public class Store {
     public static final long TRASH_RETENTION_MS = 5L * 24L * 60L * 60L * 1000L;
     private static final long STALE_TEMP_ATTACHMENT_MS = 24L * 60L * 60L * 1000L;
-    private static final Locale TR_LOCALE = new Locale("tr", "TR");
+    private static final long RECENT_ATTACHMENT_GRACE_MS = 60L * 1000L;
     private final File root;
     private final File notebooksFile;
     private final File notesDir;
     private final File attachDir;
+    private final Context context;
+    private final ReminderStore reminderStore;
 
     public Store(Context ctx) {
+        this(ctx, true);
+    }
+
+    public Store(Context ctx, boolean seed) {
+        context = ctx;
+        reminderStore = new ReminderStore(ctx);
         root = new File(ctx.getFilesDir(), "notecraft");
         notebooksFile = new File(root, "notebooks.json");
         notesDir = new File(root, "notes");
         attachDir = new File(root, "attachments");
-        if (!notesDir.exists()) notesDir.mkdirs();
-        if (!attachDir.exists()) attachDir.mkdirs();
-        seedIfNeeded();
-        cleanupOrphanAttachments();
+        if (seed) {
+            if (!notesDir.exists()) notesDir.mkdirs();
+            if (!attachDir.exists()) attachDir.mkdirs();
+            seedIfNeeded();
+            cleanupOrphanAttachments();
+        }
     }
 
     private void seedIfNeeded() {
-        List<Models.Notebook> nbs = listNotebooks();
-        if (nbs.isEmpty()) {
+        // Bozuk/boş mevcut dosyayı varsayılan veriyle överek veri kaybına yol açma.
+        if (!notebooksFile.exists()) {
             Models.Notebook nb = new Models.Notebook();
-            nb.name = "Kişisel";
+            nb.name = context.getString(R.string.personal_notebook);
             saveNotebooks(Collections.singletonList(nb));
-            Models.NoteDoc doc = new Models.NoteDoc();
-            doc.meta.notebookId = nb.id;
-            doc.meta.title = "MINE Note.a hoş geldin";
-            doc.blocks.clear();
-            doc.blocks.add(Models.Block.heading("MINE Note", 1));
-            doc.blocks.add(Models.Block.paragraph("Bu not uygulaması metin, liste, tablo, çizim, grafik ve karşılaştırma bloklarını aynı notta tutabilir."));
-            Models.Block todo = BlockRegistry.create(BlockRegistry.TODO);
-            try {
-                todo.data.put("items", new JSONArray().put(new JSONObject().put("text","Bir not oluştur").put("checked",true)).put(new JSONObject().put("text","Bir çizim ekle").put("checked",false)));
-            } catch (Exception e) {}
-            doc.blocks.add(todo);
-            saveNote(doc);
+            if (I18n.isOnboardingCreated(context)) {
+                Models.NoteDoc doc = new Models.NoteDoc();
+                doc.meta.notebookId = nb.id;
+                doc.meta.title = context.getString(R.string.default_note_title);
+                doc.blocks.clear();
+                doc.blocks.add(Models.Block.heading(context.getString(R.string.app_name), 1));
+                doc.blocks.add(Models.Block.paragraph(context.getString(R.string.default_note_body)));
+                Models.Block todo = BlockRegistry.create(BlockRegistry.TODO);
+                try {
+                    todo.data.put("items", new JSONArray().put(new JSONObject().put("text",context.getString(R.string.default_todo_1)).put("checked",true)).put(new JSONObject().put("text",context.getString(R.string.default_todo_2)).put("checked",false)));
+                } catch (Exception e) {}
+                doc.blocks.add(todo);
+                saveNote(doc);
+            }
         }
     }
 
@@ -69,7 +81,7 @@ public class Store {
     public synchronized Models.Notebook addNotebook(String name) {
         List<Models.Notebook> nbs = listNotebooks();
         Models.Notebook nb = new Models.Notebook();
-        nb.name = (name == null || name.trim().isEmpty()) ? "Yeni defter" : name.trim();
+        nb.name = (name == null || name.trim().isEmpty()) ? context.getString(R.string.new_notebook) : name.trim();
         nbs.add(nb);
         saveNotebooks(nbs);
         return nb;
@@ -148,6 +160,7 @@ public class Store {
     }
 
     public synchronized Models.NoteDoc loadNote(String id) {
+        if (!isValidId(id)) return null;
         File f = noteFile(id);
         try {
             if (!f.exists()) return null;
@@ -160,20 +173,16 @@ public class Store {
     }
 
     public synchronized boolean saveNote(Models.NoteDoc doc) {
+        if (doc == null || doc.meta == null || !isValidId(doc.meta.id)) return false;
         doc.meta.updatedAt = System.currentTimeMillis();
         doc.meta.preview = makePreview(doc);
-        File f = noteFile(doc.meta.id);
         try {
+            File f = noteFile(doc.meta.id);
             atomicWrite(f, doc.toJson().toString(2));
             return true;
         } catch (Exception e) {
-            try {
-                atomicWrite(f, doc.toJsonSafe());
-                return true;
-            } catch (Exception e2) {
-                e2.printStackTrace();
-                return false;
-            }
+            // Orijinal notu boş bir fallback ile overwrite etme; hata açıkça başarısız sayılsın.
+            return false;
         }
     }
 
@@ -195,7 +204,9 @@ public class Store {
         Models.NoteDoc doc = loadNote(id);
         if (doc == null) return false;
         doc.meta.deletedAt = System.currentTimeMillis();
-        return saveNote(doc);
+        boolean saved = saveNote(doc);
+        if (saved) ReminderScheduler.rescheduleAll(context);
+        return saved;
     }
 
     public synchronized boolean restoreFromTrash(String id) {
@@ -211,20 +222,24 @@ public class Store {
         }
         if (!found) {
             if (nbs.isEmpty()) {
-                Models.Notebook def = addNotebook("Kişisel");
+                Models.Notebook def = addNotebook(context.getString(R.string.personal_notebook));
                 doc.meta.notebookId = def.id;
             } else {
                 doc.meta.notebookId = nbs.get(0).id;
             }
         }
-        return saveNote(doc);
+        boolean restored = saveNote(doc);
+        if (restored) ReminderScheduler.rescheduleAll(context);
+        return restored;
     }
 
     public synchronized void deleteNotePermanently(String id) {
+        if (!isValidId(id)) return;
         File f = noteFile(id);
         File bak = new File(f.getAbsolutePath()+".bak");
         if (f.exists()) f.delete();
         if (bak.exists()) bak.delete();
+        if (!f.exists()) ReminderScheduler.deleteForNote(context, id);
         cleanupOrphanAttachments();
     }
 
@@ -244,6 +259,7 @@ public class Store {
                     File bak = new File(f.getAbsolutePath() + ".bak");
                     if (f.delete()) {
                         if (bak.exists()) bak.delete();
+                        ReminderScheduler.deleteForNote(context, meta.id);
                         purged++;
                     }
                 }
@@ -258,10 +274,13 @@ public class Store {
     public synchronized int emptyTrash() {
         int removed = 0;
         for (Models.NoteMeta m : listTrashedNotes()) {
+            if (!isValidId(m.id)) continue;
             File f = noteFile(m.id);
             File bak = new File(f.getAbsolutePath() + ".bak");
-            if (f.exists() && f.delete()) removed++;
-            if (bak.exists()) bak.delete();
+            boolean deleted = false;
+            if (f.exists() && f.delete()) { removed++; deleted = true; }
+            if (bak.exists() && bak.delete()) deleted = true;
+            if (deleted) ReminderScheduler.deleteForNote(context, m.id);
         }
         if (removed > 0) cleanupOrphanAttachments();
         return removed;
@@ -288,6 +307,7 @@ public class Store {
                 }
                 for (Models.Block b: d.blocks) {
                     String name = BlockRegistry.attachmentName(b);
+                    if ((name == null || name.isEmpty()) && b.data != null) name = b.data.optString("file", "");
                     if (name != null && !name.isEmpty()) used.add(safeAttachmentName(name));
                 }
             }
@@ -300,7 +320,8 @@ public class Store {
             if (a.getName().endsWith(".tmp")) {
                 if (now - a.lastModified() >= STALE_TEMP_ATTACHMENT_MS) a.delete();
             } else if (!used.contains(a.getName())) {
-                a.delete();
+                // Yeni eklenen dosya not JSON'una bağlanana kadar temizlikten muaf tutulur.
+                if (now - a.lastModified() >= RECENT_ATTACHMENT_GRACE_MS) a.delete();
             }
         }
     }
@@ -308,7 +329,7 @@ public class Store {
     public synchronized Models.NoteDoc createNote(String notebookId, String title) {
         Models.NoteDoc doc = new Models.NoteDoc();
         doc.meta.notebookId = notebookId;
-        doc.meta.title = (title == null || title.trim().isEmpty()) ? "Adsız not" : title.trim();
+        doc.meta.title = (title == null || title.trim().isEmpty()) ? context.getString(R.string.untitled_note) : title.trim();
         doc.blocks.clear();
         doc.blocks.add(Models.Block.paragraph(""));
         saveNote(doc);
@@ -323,6 +344,10 @@ public class Store {
     }
 
     public File attachmentsDir() { return attachDir; }
+
+    public ReminderStore reminders() { return reminderStore; }
+
+    public void rescheduleReminders() { ReminderScheduler.rescheduleAll(context); }
 
     /** Ek adlarını yol traversal ve özel karakter kaynaklı hatalardan korur. */
     public static String safeAttachmentName(String name) {
@@ -409,9 +434,9 @@ public class Store {
 
     public File attachmentFile(String name) { return new File(attachDir, safeAttachmentName(name)); }
 
-    private static String normTr(String s) {
+    private String normTr(String s) {
         if (s == null) return "";
-        return s.toLowerCase(TR_LOCALE).replace("\u0307", "");
+        return s.toLowerCase(Locale.ROOT).replace("\u0307", "").replace('ı', 'i');
     }
 
     public synchronized List<Models.NoteMeta> search(String query, String notebookId) {
@@ -438,7 +463,23 @@ public class Store {
         return false;
     }
 
-    private File noteFile(String id) { return new File(notesDir, id + ".json"); }
+    /** Import edilen kimliklerin dosya yoluna karışmasını önler. */
+    public static boolean isValidId(String id) {
+        if (id == null || id.length() == 0 || id.length() > 128) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == '-') continue;
+            return false;
+        }
+        return true;
+    }
+
+    private File noteFile(String id) {
+        // Güvenli olmayan bir çağrıda bile dış dizine yazılmasın.
+        if (!isValidId(id)) return new File(notesDir, "__invalid_id__.json");
+        return new File(notesDir, id + ".json");
+    }
 
     private static JSONArray readArray(File f) {
         try { if (!f.exists()) return new JSONArray(); return new JSONArray(readText(f)); }
@@ -455,18 +496,24 @@ public class Store {
     private static void atomicWrite(File f, String s) throws IOException {
         File tmp = new File(f.getAbsolutePath()+".tmp");
         File bak = new File(f.getAbsolutePath()+".bak");
-        FileOutputStream fos = new FileOutputStream(tmp);
         try {
-            fos.write(s.getBytes("UTF-8"));
-            fos.flush(); fos.getFD().sync();
-        } finally {
-            try { fos.close(); } catch (Exception ignored) {}
+            FileOutputStream fos = new FileOutputStream(tmp);
+            try {
+                fos.write(s.getBytes("UTF-8"));
+                fos.flush(); fos.getFD().sync();
+            } finally {
+                try { fos.close(); } catch (Exception ignored) {}
+            }
+            if (f.exists()) {
+                if (bak.exists()) bak.delete();
+                copyFile(f, bak);
+            }
+            // Aynı dizinde rename başarısızsa mevcut notu doğrudan copy ile bozma.
+            if (!tmp.renameTo(f)) throw new IOException("Not dosyası atomik olarak değiştirilemedi");
+        } catch (IOException e) {
+            tmp.delete();
+            throw e;
         }
-        if (f.exists()) {
-            if (bak.exists()) bak.delete();
-            copyFile(f, bak);
-        }
-        if (!tmp.renameTo(f)) { copyFile(tmp, f); tmp.delete(); }
     }
     private static void copyFile(File a, File b) throws IOException {
         FileInputStream fis = new FileInputStream(a);

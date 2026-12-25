@@ -30,7 +30,7 @@ public final class Dialogs {
 
     public static AlertDialog confirm(
             Context context, CharSequence title, CharSequence message, Runnable onYes) {
-        return confirm(context, title, message, "Evet", "İptal", onYes, null);
+        return confirm(context, title, message, context.getString(R.string.common_ok), context.getString(R.string.common_cancel), onYes, null);
     }
 
     public static AlertDialog confirm(
@@ -51,7 +51,7 @@ public final class Dialogs {
             CharSequence noLabel,
             final Runnable onYes,
             final Runnable onNo) {
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        AlertDialog.Builder b = Ui.dialogBuilder(context);
         if (title != null) {
             b.setTitle(title);
         }
@@ -66,7 +66,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton(noLabel != null ? noLabel : "İptal", new DialogInterface.OnClickListener() {
+        b.setNegativeButton(noLabel != null ? noLabel : context.getString(R.string.common_cancel), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (onNo != null) {
@@ -110,12 +110,12 @@ public final class Dialogs {
         wrapper.addView(input, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        AlertDialog.Builder b = Ui.dialogBuilder(context);
         if (title != null) {
             b.setTitle(title);
         }
         b.setView(wrapper);
-        b.setPositiveButton("Tamam", new DialogInterface.OnClickListener() {
+        b.setPositiveButton(context.getString(R.string.common_ok), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (callback != null) {
@@ -123,7 +123,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(context.getString(R.string.common_cancel), null);
         AlertDialog dialog = b.create();
         dialog.show();
         input.requestFocus();
@@ -133,7 +133,7 @@ public final class Dialogs {
     public static AlertDialog listPicker(
             Context context, CharSequence title, String[] items, final IndexCallback onPick) {
         final String[] safe = items != null ? items : new String[0];
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        AlertDialog.Builder b = Ui.dialogBuilder(context);
         if (title != null) {
             b.setTitle(title);
         }
@@ -145,7 +145,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(context.getString(R.string.common_cancel), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;
@@ -154,7 +154,7 @@ public final class Dialogs {
     public static AlertDialog listPicker(
             Context context, CharSequence title, String[] items, final ItemCallback onPick) {
         final String[] safe = items != null ? items : new String[0];
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        AlertDialog.Builder b = Ui.dialogBuilder(context);
         if (title != null) {
             b.setTitle(title);
         }
@@ -166,7 +166,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(context.getString(R.string.common_cancel), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;
@@ -185,14 +185,14 @@ public final class Dialogs {
     }
 
     public static AlertDialog info(Context context, CharSequence title, CharSequence message) {
-        AlertDialog.Builder b = new AlertDialog.Builder(context);
+        AlertDialog.Builder b = Ui.dialogBuilder(context);
         if (title != null) {
             b.setTitle(title);
         }
         if (message != null) {
             b.setMessage(message);
         }
-        b.setPositiveButton("Tamam", null);
+        b.setPositiveButton(context.getString(R.string.common_ok), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;

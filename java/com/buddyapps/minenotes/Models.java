@@ -107,9 +107,6 @@ public class Models {
             o.put("format", "notecraft-note-v1");
             return o;
         }
-        public String toJsonSafe() {
-            try { return toJson().toString(); } catch (Exception e) { return "{\"format\":\"notecraft-note-v1\",\"blocks\":[]}"; }
-        }
         public static NoteDoc fromJson(JSONObject o) {
             NoteDoc d = new NoteDoc();
             JSONObject m = o.optJSONObject("meta");
@@ -118,8 +115,10 @@ public class Models {
             if (ba != null) for (int i=0;i<ba.length();i++) {
                 JSONObject bo = ba.optJSONObject(i);
                 if (bo != null) d.blocks.add(Block.fromJson(bo));
+            } else {
+                // Eski/bozuk kayıtlarda varsayılan blok; açıkça boş blok listesi korunsun.
+                d.blocks.add(Block.paragraph(""));
             }
-            if (d.blocks.isEmpty()) d.blocks.add(Block.paragraph(""));
             return d;
         }
     }

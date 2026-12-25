@@ -1,126 +1,42 @@
-# MINE Note
+# MINE Note V2 — Full-Featured Edition
 
-Bu proje tamamen benim keyfime göre yapılmış, keyfi giden bir hobi projesidir; AI desteğiyle yapılmıştır.
+**Simple to start. Capable when needed.**
 
-Android için hafif, çevrimdışı çalışan, blok tabanlı bir not uygulaması.
-Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video, ses, PDF ve bağlantı
-bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
-ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur.
+MINE Note V2 is the full-featured edition of the MINE Note Android app. It provides a block-based note editor, media and PDF tools, reminders, and backup/export features. These capabilities come with a larger APK and potentially higher resource use than V1.
 
-## Proje Hakkında
+This is a personal hobby project developed with AI agent assistance. The project owner guided feature decisions, project direction, design decisions, and testing.
 
-MINE Note, Android için geliştirilmiş hafif ve pratik bir not uygulamasıdır. Metin, liste, tablo, çizim, grafik, karşılaştırma ve fotoğraf/video gibi farklı içerikleri aynı not içinde bir araya getirebilir; hızlı ve kapsamlı kullanım seçenekleri sunar.
+## Main features
 
-Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Gereksiz bağımlılıklardan uzak, sade bir yapıda tasarlanmıştır; amacı, kullanıcının kendi notları üzerinde denetim sahibi olmasını kolaylaştırmaktır.
+- Block-based notes with text, headings, lists, tables, drawings, charts, comparisons, links, and dividers
+- Photo and video attachments with persistent local copies
+- Audio recording and playback, audio-file import, and system speech-to-text integration
+- In-app PDF viewing, page navigation, zoom, and annotations
+- Reminder creation, editing, notification delivery, and reminder management
+- Local JSON storage, atomic saves, JSON/ZIP backup, and JSON/ZIP/Markdown/HTML/PDF export options
+- Selected-note and notebook widgets
+- Material You / Material Design 3 themes, light/dark/system modes, and accent-color options
+- Turkish, English, Spanish, and Russian language support
 
-## Temel özellikler
+## Android and language support
 
-- **Karma içerik blokları**: paragraf, başlık, madde/numaralı/yapılacak listesi,
-  alıntı, tablo, karşılaştırma, bağlantı, ayırıcı, fotoğraf/video, çizim (SVG),
-  grafik (çubuk/çizgi/pasta) — hepsi aynı notta sıralanabilir ve taşınabilir.
-- **Ses özellikleri**: sistem konuşma tanıma ile sesli yazma, manuel ses kaydı,
-  kompakt oynatıcı/seek ve SAF ile ses dosyası ekleme.
-- **Medya seçimi**: SAF ile fotoğraf/video seçimi ve kalıcı ek kopyası.
-- **Medya codec incelemesi**: Ses/video dosyalarında container, track ve cihaz decoder bilgisi; desteklenmeyen veya bozuk dosyalarda anlaşılır hata.
-- **PDF**: SAF ile PDF ekleme, sayfa gezinme/zoom ve uygulama içi görüntüleyici.
-- **PDF açıklamaları**: metin notu, vurgu, altını çizme ve serbest çizim; normalized
-  koordinatlarla JSON'da kalıcı saklanır. Açıklamalı PDF dışa aktarma rasterize edilir.
-- **Düzenleme / izleme modu**: not izleme modunda açılır; kaydedince izlemeye
-  döner. İzleme modunda bloklar taşınamaz ve kendi renkleriyle gösterilmez.
-- **Blok renkleri**: her blok için uygulama vurgu renginden bağımsız arka plan rengi.
-- **Defterler**: notları defterlere ayırma, taşıma, yeniden adlandırma, favoriler,
-  arama (Türkçe karakter duyarlı: "istanbul" → "İstanbul" notunu bulur).
-- **Çöp kutusu**: silinen notlar 5 gün saklanır; süre dolunca otomatik kalıcı
-  silinir. Not başına geri yükleme ve onaylı "Çöp Kutusunu Temizle" vardır.
-- **Çizim**: parmakla çizim, renk/kalınlık/silgi, geri al/yinele, SVG olarak saklama.
-- **Otomatik kayıt**: yazarken 800 ms debounce + uygulama arka plana geçince
-  kayıt; `.bak` yedeğiyle atomik dosya yazımı.
-- **Widget'lar**: seçili notları gösteren widget ve defter listesi widget'ı.
-- **Koyu tema + dinamik/özel vurgu rengi**, Material 3 Expressive tarzı yüzeyler.
-- **Yazım denetimi**: çevrimdışı, kural tabanlı; URL/e-posta/sürüm numaralarını
-  bozmadan öneri üretir.
+- Minimum Android version: **Android 6 / API 23**, subject to actual compatibility verification
+- Target SDK: **36**
+- Supported languages: **Turkish, English, Spanish, Russian**
+- Device testing has been limited; compatibility with every Android version from 6 through 17 is not claimed. Build success alone does not prove device compatibility.
 
-## Desteklenen Android sürümleri
+## Download and installation
 
-- En düşük: Android 6 (API 23) — Hedef SDK: 36.
-- Android 6–17 uyumluluğu hedeflenir; gerçek cihaz doğrulaması Android 16 ile sınırlıdır.
+1. Open the [MINE Note V2 release](https://github.com/ramazanefetoptasli144-dotcom/mine-note/releases/tag/v2.0.7).
+2. Download `MINE-Note-V2-2.0.7.apk`.
+3. Open the APK on your Android device and allow installation from this source if Android asks for permission.
 
-## Kurulum
+Back up your notes before switching between MINE Note editions. Both editions currently use the package identifier `com.buddyapps.minenotes`; they are separate source and release lines, but they are not side-by-side installable packages.
 
-1. [Releases](../../releases) sayfasından en son APK'yı indirin
-   (örn. `MINE-Note-v2.2.0-beta.apk`).
-2. APK'yı açın; Android "bilinmeyen kaynak" uyarısı verirse bu dosyaya özel
-   olarak kurulum izni verin.
+## Privacy and offline-first design
 
-Kaynaktan derlemek için: bu proje telefonda çalışan hafif bir araç zinciriyle
-(`aapt2` + `javac` + `d8` + `apksigner`, Gradle yok) derlenir. Ayrıntılar
-`docs/` altındaki raporlardadır. Standart bir Android Studio projesi değildir;
-kaynak `java/`, kaynaklar `res/` klasörlerindedir.
+Notes, reminders, and attachments are stored in the app's private, on-device storage. Basic note taking does not require an account or internet access. Media and audio files are selected through Android's Storage Access Framework. Speech-to-text uses the device's speech recognition service; offline availability depends on the installed service and language packs, and some services may use the network. The app does not include advertising, analytics, or a third-party SDK.
 
-## Kullanım
+## License
 
-- **Not oluşturma**: bir defter açın, alt bardaki büyük "＋" düğmesiyle not
-  ekleyin. Düzenleme modunda "＋ İçerik ekle" ile blok ekleyin.
-- **Mod değiştirme**: sağ üstteki "✓ Bitir" kaydedip izleme moduna geçirir;
-  "✎ Düzenle" geri döndürür. Diğer işlemler (dışa aktar, widget, silme) "⋯" menüsünde.
-- **Widget**: bir notu widget'a almak için notu açıp "⋯ > Widget'a ekle/çıkar" kullanın.
-
-## Yedekleme ve içe/dışa aktarma
-
-- Dışa aktarma: **JSON** (tek not + tüm yedek), **Markdown**, **HTML**, **ZIP**
-  (ekler ve çizim SVG'leri dahil).
-- İçe aktarma: **JSON** ve **ZIP** yedekleri. İçe aktarma tekildir; aynı yedek
-  iki kez yüklenmez.
-- Veriler uygulamanın özel depolama alanında (`getFilesDir()/notecraft/`) düz
-  JSON dosyaları olarak tutulur; biçim belgeleri `docs/` altındadır.
-
-## Gizlilik yaklaşımı
-
-- Mikrofon kaydı ve sesli yazma için yalnızca `RECORD_AUDIO` runtime izni istenir;
-  geniş depolama izni istenmez. Medya ve ses dosyaları SAF ile seçilir.
-- Sesli yazma cihazın sistem konuşma hizmetini kullanır. Çevrimdışı dil paketi
-  yoksa varsayılan servis çevrimiçi çalışabilir; bu durumda ağ kullanılır.
-- Üçüncü taraf SDK, analiz/telemetri/reklam kütüphanesi içermez (projede hiç
-  harici bağımlılık yoktur).
-- Notlar ve ekler uygulamanın özel, cihaz içi depolama alanındadır;
-  `allowBackup=false` ile sistem yedeklerine dahil edilmez.
-- Kaynak kodda API anahtarı, parola veya kişisel bilgi bulunmadığı bağımsız
-  taramayla doğrulanmıştır.
-
-## Bilinen sınırlamalar
-
-- Android 15/16'da kenardan kenara ekran (edge-to-edge) boşluk yönetimi tam değildir.
-- Predictive back API 33+ reflection ile kayıtlıdır; API 23–32 klasik
-  `onBackPressed()` akışı kullanılır.
-- Sesli yazma çevrimdışı desteği cihazın konuşma servisine ve dil paketlerine bağlıdır.
-- Android 6–15/17 ve farklı dosya yöneticilerinde tam test matrisi yoktur.
-- Medya doğrulaması container + `MediaPlayer.prepareAsync()` seviyesindedir; tam kod çözme her stream için garanti edilmez. 20 sn hazırlık zaman aşımı yavaş dosyaları reddedebilir.
-- Açıklamalı PDF dışa aktarma, framework'ün mevcut sayfaları doğrudan kopyalayamaması
-  nedeniyle sayfaları rasterize eder. Çok sayfalık büyük PDF'lerde çıktı sayfaları
-  bellek bütçesine göre küçültülür; çok büyük dosyalarda dışa aktarma reddedilebilir.
-- Yazım denetimi kural tabanlıdır; sözlük/nöral model içermez.
-- Proje Gradle/Android Studio proje yapısı değildir; kendi derleme betiğiyle üretilir.
-- Dahili klasör/tanımlayıcı adları (veri klasörü `notecraft/`, yedek formatı
-  `notecraft-backup-v1`) uyumluluk için eski adını korur; kullanıcıya görünmez.
-
-## Projenin Hikâyesi
-
-MINE Note, günlük hayatta ihtiyaç duyulan pratik, hafif ve kullanıcı odaklı bir
-not uygulaması fikrinden doğdu. Proje sahibi ürün fikrini, özellik
-gereksinimlerini ve geliştirme yönünü belirledi; kodlama, düzenleme, teknik
-geliştirme ve inceleme süreçlerinde [Buddy](https://github.com/ghorbelhamdi/buddy-android)
-uygulaması içinde çalışan **AI agent ekipleri** görev aldı.
-
-Geliştirme, bir lider ajan ve uzmanlaşmış çalışan ajanlardan oluşan ekiplerle,
-görev paylaşımına dayalı olarak yürütüldü: gereksinim analizi ve görev dağıtımı
-lider ajanda, Android altyapısı ve editör bileşenleri farklı ajanlarda, denetim
-ve test raporları ayrı bir ajandaydı. Her sürüm cihazda derlenip kuruldu;
-özellikler yalnızca gerçekten çalıştığı ölçüde raporlandı.
-
-Amaç; çevrimdışı çalışabilen, az kaynak tüketen, gereksiz bağımlılıklardan
-uzak ve kullanıcının verisini kendi cihazında tutan bir Android uygulaması
-oluşturmaktı. AI kullanımı projenin bir parçasıdır ve açıkça belirtilir.
-
-## Lisans
-
-Bu proje **GPL-3.0** ile lisanslanmıştır — bkz. [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE).

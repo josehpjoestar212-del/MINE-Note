@@ -1,5 +1,7 @@
 package com.buddyapps.minenotes;
 
+import android.content.Context;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -165,6 +167,39 @@ public final class BlockRegistry {
         return label(block.type);
     }
 
+    /** Localized label for menus and block headers; stored block IDs remain unchanged. */
+    public static String label(Context context, Models.Block block) {
+        if (block == null) return "";
+        if (isVideo(block)) return context.getString(R.string.block_video);
+        return label(context, block.type);
+    }
+
+    public static String label(Context context, String id) {
+        if (PARAGRAPH.equals(id)) return context.getString(R.string.block_paragraph);
+        if (TABLE.equals(id)) return context.getString(R.string.block_table);
+        if (IMAGE.equals(id)) return context.getString(R.string.block_image);
+        if (HEADING.equals(id)) return context.getString(R.string.block_heading);
+        if (BULLETS.equals(id)) return context.getString(R.string.block_bullets);
+        if (NUMBERED.equals(id)) return context.getString(R.string.block_numbered);
+        if (TODO.equals(id)) return context.getString(R.string.block_todo);
+        if (DRAWING.equals(id)) return context.getString(R.string.block_drawing);
+        if (CHART.equals(id)) return context.getString(R.string.block_chart);
+        if (COMPARISON.equals(id)) return context.getString(R.string.block_comparison);
+        if (LINK.equals(id)) return context.getString(R.string.block_link);
+        if (QUOTE.equals(id)) return context.getString(R.string.block_quote);
+        if (DIVIDER.equals(id)) return context.getString(R.string.block_divider);
+        if (AUDIO.equals(id)) return context.getString(R.string.block_audio);
+        if (PDF.equals(id)) return context.getString(R.string.block_pdf);
+        return id;
+    }
+
+    /** Basit modda yeni eklenebilen temel not blokları. */
+    public static boolean isSimpleType(String id) {
+        return PARAGRAPH.equals(id) || HEADING.equals(id)
+                || BULLETS.equals(id) || NUMBERED.equals(id)
+                || TODO.equals(id) || QUOTE.equals(id);
+    }
+
     /** Video, image türünün alt biçimidir; diğer blokların kind alanı bunu etkilemez. */
     public static boolean isVideo(Models.Block block) {
         return block != null && IMAGE.equals(block.type) && block.data != null
@@ -254,8 +289,14 @@ public final class BlockRegistry {
     public static String attachmentName(Models.Block block) {
         if (block == null || block.data == null) return "";
         Definition definition = find(block.type);
-        if (definition == null || !definition.attachment) return "";
-        return block.data.optString("name", "");
+        if (definition == null) {
+            // Legacy/bilinmeyen bloklar da name/file ek referansını korur.
+            String name = block.data.optString("name", "");
+            return name.isEmpty() ? block.data.optString("file", "") : name;
+        }
+        if (!definition.attachment) return "";
+        String name = block.data.optString("name", "");
+        return name.isEmpty() ? block.data.optString("file", "") : name;
     }
 
     public static boolean isDrawing(Models.Block block) {

@@ -92,12 +92,16 @@ final class PdfExport {
 
     /** PdfDocument tüm sayfaları tuttuğu için büyük belgelerde çıktı sayfasını da küçültür. */
     private static float calculateDocumentScale(PdfRenderer renderer, int count) throws IOException {
-        long budget = Math.max(16L * 1024L * 1024L, Runtime.getRuntime().maxMemory() / 8L);
+        // PdfDocument sayfaları da bellekte tuttuğu için daha muhafazakâr bütçe kullan.
+        long budget = Math.max(16L * 1024L * 1024L, Runtime.getRuntime().maxMemory() / 4L);
         double estimatedBytes = 0d;
         for (int index = 0; index < count; index++) {
             PdfRenderer.Page page = renderer.openPage(index);
             try {
-                estimatedBytes += (double) page.getWidth() * (double) page.getHeight() * 4d;
+                double width = page.getWidth();
+                double height = page.getHeight();
+                double renderScale = Math.min(EXPORT_SCALE, MAX_EXPORT_DIMENSION / Math.max(width, height));
+                estimatedBytes += width * height * 4d * renderScale * renderScale;
             } finally {
                 try { page.close(); } catch (Exception ignored) {}
             }

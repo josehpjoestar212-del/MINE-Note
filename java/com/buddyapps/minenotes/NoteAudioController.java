@@ -567,7 +567,7 @@ public final class NoteAudioController {
         }
         stopPlayback();
         final int session = ++playbackSession;
-        String name = block.data.optString("name", "");
+        String name = BlockRegistry.attachmentName(block);
         final File file = store.attachmentFile(name);
         if (name.isEmpty() || !file.exists()) {
             callback.onPlaybackState(block, STATE_IDLE, "Ses dosyası bulunamadı");

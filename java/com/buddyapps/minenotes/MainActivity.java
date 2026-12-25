@@ -63,8 +63,14 @@ public class MainActivity extends Activity {
     /** true = izleme (salt okunur, bloklar sabit) modu; false = düzenleme modu. */
     private boolean viewMode = false;
     private boolean darkMode = false;
+    private String themeMode = "system";
     private String searchQuery = "";
     private boolean showFavoritesOnly = false;
+    private String onboardingLanguage = "";
+
+    @Override protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(I18n.wrap(newBase));
+    }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingSave = null;
@@ -83,11 +89,26 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("notecraft", MODE_PRIVATE);
-        darkMode = prefs.getBoolean("dark", false);
+        I18n.migrateExistingInstall(this);
+        if (I18n.isFirstRun(this)) {
+            onboardingLanguage = I18n.getLanguage(this);
+            showLanguageOnboarding();
+            return;
+        }
+        themeMode = prefs.getString("theme_mode", "");
+        if (themeMode == null || themeMode.isEmpty()) {
+            themeMode = prefs.contains("dark")
+                    ? (prefs.getBoolean("dark", false) ? "dark" : "light")
+                    : "system";
+        }
+        darkMode = resolveDarkMode();
         advancedMode = prefs.getBoolean("advanced", false);
+        applyActivityTheme();
         store = new Store(this);
         audioController = new NoteAudioController(this, store);
         store.purgeExpiredTrash();
+        ReminderScheduler.rescheduleAll(this);
+        Onboarding.createIfNeeded(this, store);
         // Android 13+ (API 33): predictive back callback. Android 6-12 uses onBackPressed() below.
         // Reflection kullanılıyor: API 23-32 Dalvik doğrulamasında eksik sınıf hatası olmasın.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -135,6 +156,89 @@ public class MainActivity extends Activity {
         buildUi(savedInstanceState == null);
     }
 
+    private void showLanguageOnboarding() {
+        darkMode = resolveDarkMode();
+        applyActivityTheme();
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(24), dp(36), dp(24), dp(24));
+        Ui.Palette pal = Ui.palette(this, darkMode);
+        page.setBackgroundColor(pal.surface);
+        TextView title = Ui.headline(this, getString(R.string.first_launch_title), darkMode);
+        title.setTextColor(pal.onSurface);
+        page.addView(title);
+        TextView subtitle = Ui.bodyLarge(this, getString(R.string.first_launch_subtitle), darkMode);
+        subtitle.setTextColor(pal.onSurfaceVariant);
+        subtitle.setPadding(0, dp(12), 0, dp(24));
+        page.addView(subtitle);
+        String[] values = I18n.LANGUAGES;
+        int[] labels = {R.string.language_tr, R.string.language_en, R.string.language_es, R.string.language_ru};
+        for (int i = 0; i < values.length; i++) {
+            final String value = values[i];
+            boolean selected = value.equals(onboardingLanguage);
+            Button choice = Ui.button(this, getString(labels[i]) + (selected ? "  ✓" : ""), selected, darkMode,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            onboardingLanguage = value;
+                            showLanguageOnboarding();
+                        }
+                    });
+            choice.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            choice.setPadding(dp(16), dp(12), dp(16), dp(12));
+            page.addView(choice);
+            View gap = new View(this);
+            gap.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
+            page.addView(gap);
+        }
+        Button continueButton = Ui.button(this, getString(R.string.continue_action), new View.OnClickListener() {
+            public void onClick(View v) {
+                I18n.completeFirstRun(MainActivity.this, onboardingLanguage);
+                recreate();
+            }
+        });
+        continueButton.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(continueButton);
+        setContentView(page);
+    }
+
+    private void applyActivityTheme() {
+        setTheme(darkMode
+                ? android.R.style.Theme_DeviceDefault_NoActionBar
+                : android.R.style.Theme_DeviceDefault_Light_NoActionBar);
+    }
+
+    private boolean resolveDarkMode() {
+        if ("dark".equals(themeMode)) {
+            return true;
+        }
+        if ("light".equals(themeMode)) {
+            return false;
+        }
+        return Ui.isSystemDark(this);
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (store == null) {
+            if (I18n.isFirstRun(this)) showLanguageOnboarding();
+            return;
+        }
+        if ("system".equals(themeMode)) {
+            int nightMode = newConfig.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            boolean resolved = nightMode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            if (resolved != darkMode) {
+                darkMode = resolved;
+                Ui.clearDarkModeOverride();
+                applyActivityTheme();
+                buildUi(false);
+            }
+        }
+    }
+
     /**
      * Rebuilds the whole view tree with the active theme, then restores the right screen.
      * Used on launch/recreation and, instead of recreate(), after appearance changes so
@@ -155,10 +259,12 @@ public class MainActivity extends Activity {
         LinearLayout titleBox = new LinearLayout(this); titleBox.setOrientation(LinearLayout.VERTICAL);
         titleBox.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         toolbarTitle = Ui.headline(this, "MINE Note", darkMode);
+        toolbarTitle.setSingleLine(true);
+        toolbarTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         toolbarTitle.setTextColor(pal.onSurface);
         toolbarTitle.setClickable(true);
         toolbarTitle.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ eggOnTitleTap(); }});
-        toolbarSub = Ui.label(this, "Defterler ve notlar", darkMode);
+        toolbarSub = Ui.label(this, getString(R.string.toolbar_subtitle), darkMode);
         toolbarSub.setTextColor(pal.onSurfaceVariant);
         titleBox.addView(toolbarTitle); titleBox.addView(toolbarSub);
         toolbar.addView(titleBox);
@@ -221,8 +327,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent == null || store == null) return;
+        String noteId = intent.getStringExtra(NotesWidgetProvider.EXTRA_OPEN_NOTE);
+        if (noteId != null && store.loadNote(noteId) != null) {
+            currentScreen = "editor";
+            openNote(noteId);
+        }
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        ReminderScheduler.rescheduleAll(this);
         pdfViewerClosing = false;
         if (pdfViewerNeedsRefresh) {
             pdfViewerNeedsRefresh = false;
@@ -275,6 +393,11 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (audioController != null) audioController.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == ReminderScheduler.REQUEST_NOTIFICATION_PERMISSION) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            Toast.makeText(this, granted ? R.string.reminders_permission_granted : R.string.reminders_permission_denied,
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override public void onBackPressed() {
@@ -303,9 +426,9 @@ public class MainActivity extends Activity {
         Ui.Palette p = Ui.palette(this, darkMode);
         bar.setBackground(Expressive.expressiveShape(p.surfaceContainer, 20, getResources().getDisplayMetrics().density, 0));
         bar.setPadding(dp(8), dp(10), dp(8), dp(10));
-        bar.addView(navBtn("Defterler", new Runnable(){ public void run(){ eggOnNavSequence(1); saveNowIfDirty(); showNotebooks(); }}));
-        bar.addView(navBtn("Notlar", new Runnable(){ public void run(){ saveNowIfDirty(); if (currentNotebookId==null) { List<Models.Notebook> nbs = store.listNotebooks(); if(!nbs.isEmpty()) currentNotebookId=nbs.get(0).id; } showNotes(currentNotebookId); }}));
-        bar.addView(navBtn("Ayarlar", new Runnable(){ public void run(){ saveNowIfDirty(); showSettings(); }}));
+        bar.addView(navBtn(getString(R.string.nav_notebooks), new Runnable(){ public void run(){ eggOnNavSequence(1); saveNowIfDirty(); showNotebooks(); }}));
+        bar.addView(navBtn(getString(R.string.nav_notes), new Runnable(){ public void run(){ saveNowIfDirty(); if (currentNotebookId==null) { List<Models.Notebook> nbs = store.listNotebooks(); if(!nbs.isEmpty()) currentNotebookId=nbs.get(0).id; } showNotes(currentNotebookId); }}));
+        bar.addView(navBtn(getString(R.string.nav_settings), new Runnable(){ public void run(){ saveNowIfDirty(); showSettings(); }}));
         return bar;
     }
 
@@ -321,15 +444,22 @@ public class MainActivity extends Activity {
         toolbarActions.removeAllViews();
     }
     private void addAction(String label, final Runnable action) {
-        Ui.Palette pal = Ui.palette(this, darkMode);
-        Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextSize(12);
-        b.setTypeface(b.getTypeface(), android.graphics.Typeface.BOLD);
-        b.setTextColor(pal.onSecondaryContainer);
-        b.setBackground(Ui.rippleDrawable(this, pal.secondaryContainer, pal.ripple, 18, android.graphics.Color.TRANSPARENT, 0));
-        b.setStateListAnimator(null);
-        b.setMinHeight(0); b.setMinimumHeight(0); b.setMinWidth(0); b.setMinimumWidth(0);
-        b.setPadding(dp(12), dp(7), dp(12), dp(7));
-        b.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ Expressive.tapBounce(v); action.run(); }});
+        Button b = Ui.textButton(this, label, darkMode, new View.OnClickListener() {
+            public void onClick(View v) {
+                Expressive.tapBounce(v);
+                action.run();
+            }
+        });
+        toolbarActions.addView(b);
+    }
+
+    private void addFabAction(String label, final Runnable action) {
+        Button b = Ui.expressiveFAB(this, "+", new Runnable() {
+            public void run() {
+                action.run();
+            }
+        });
+        b.setContentDescription(label);
         toolbarActions.addView(b);
     }
 
@@ -380,7 +510,7 @@ public class MainActivity extends Activity {
             m.setTextColor(pal.onPrimaryContainer);
             m.setGravity(Gravity.CENTER_HORIZONTAL);
             box.addView(m);
-            AlertDialog dlg = new AlertDialog.Builder(this).setView(box).setPositiveButton("Tamam", null).create();
+            AlertDialog dlg = Ui.dialogBuilder(this).setView(box).setPositiveButton(getString(R.string.common_ok), null).create();
             dlg.show();
             View win = dlg.getWindow() != null ? dlg.getWindow().getDecorView() : null;
             if (win != null) Expressive.animateScreen(win, 4);
@@ -429,31 +559,31 @@ public class MainActivity extends Activity {
 
     private void showNotebooks() {
         currentDoc = null; currentNoteId = null; currentNotebookId = null; currentScreen = "notebooks";
-        setToolbar("MINE Note", "Defterleriniz");
-        addAction("+ Defter", new Runnable(){ public void run(){ promptNewNotebook(); }});
-        addAction("Çöp", new Runnable(){ public void run(){ showTrash(); }});
-        addAction("İçe aktar", new Runnable(){ public void run(){ importJson(); }});
+        setToolbar(getString(R.string.app_name), getString(R.string.notebooks_title));
+        addFabAction(getString(R.string.add_notebook), new Runnable(){ public void run(){ promptNewNotebook(); }});
+        addAction(getString(R.string.trash), new Runnable(){ public void run(){ showTrash(); }});
+        addAction(getString(R.string.import_action), new Runnable(){ public void run(){ importJson(); }});
 
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12), dp(12), dp(12), dp(24));
         List<Models.Notebook> nbs = store.listNotebooks();
         if (nbs.isEmpty()) {
-            list.addView(infoText("Henüz defter yok. '+ Defter' ile oluşturun."));
+            list.addView(infoText(getString(R.string.notebooks_empty)));
         }
         for (final Models.Notebook nb : nbs) {
             LinearLayout card = card();
             LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
             col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView t = new TextView(this); t.setText(nb.name); t.setTextSize(17); t.setTextColor(darkMode?0xFFE6E1E5:0xFF1C1B1F); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+            TextView t = new TextView(this); t.setText(nb.name); t.setTextSize(17); t.setTextColor(Ui.palette(this, darkMode).onSurface); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
             int count = store.listNotes(nb.id).size();
-            TextView s = new TextView(this); s.setText(count + " not"); s.setTextSize(12); s.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
+            TextView s = new TextView(this); s.setText(I18n.noteCount(this, count)); s.setTextSize(12); s.setTextColor(Ui.palette(this, darkMode).onSurfaceVariant);
             col.addView(t); col.addView(s);
             row.addView(col);
-            row.addView(smallBtn("Aç", new Runnable(){ public void run(){ showNotes(nb.id); }}));
-            row.addView(smallBtn("Adlandır", new Runnable(){ public void run(){ renameNotebook(nb); }}));
-            row.addView(smallBtn("Sil", new Runnable(){ public void run(){ deleteNotebook(nb); }}));
+            row.addView(smallBtn(getString(R.string.open), new Runnable(){ public void run(){ showNotes(nb.id); }}));
+            row.addView(smallBtn(getString(R.string.rename), new Runnable(){ public void run(){ renameNotebook(nb); }}));
+            row.addView(smallBtn(getString(R.string.delete), new Runnable(){ public void run(){ deleteNotebook(nb); }}));
             card.addView(row);
             card.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ showNotes(nb.id); }});
             list.addView(card);
@@ -468,17 +598,20 @@ public class MainActivity extends Activity {
         currentDoc = null; currentNoteId = null; currentNotebookId = notebookId; currentScreen = "notes";
         Models.Notebook nb = findNotebook(notebookId);
         String nbName = nb == null ? "Notlar" : nb.name;
-        setToolbar(nbName, "Notlar");
-        addAction("+ Not", new Runnable(){ public void run(){ createNote(notebookId); }});
+        setToolbar(nbName, getString(R.string.nav_notes));
+        addFabAction(getString(R.string.add_note), new Runnable(){ public void run(){ createNote(notebookId); }});
 
         LinearLayout wrap = new LinearLayout(this); wrap.setOrientation(LinearLayout.VERTICAL);
         // search/filter row
         LinearLayout filter = new LinearLayout(this); filter.setOrientation(LinearLayout.HORIZONTAL); filter.setPadding(dp(12),dp(8),dp(12),0);
-        final EditText search = new EditText(this); search.setHint("Ara..."); search.setSingleLine(true);
+        final EditText search = Ui.editText(this, getString(R.string.search_hint)); search.setSingleLine(true);
         search.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         search.setText(searchQuery);
         filter.addView(search);
-        final CheckBox fav = new CheckBox(this); fav.setText("Favori"); fav.setChecked(showFavoritesOnly);
+        final CheckBox fav = new CheckBox(this); fav.setText(getString(R.string.favorite)); fav.setChecked(showFavoritesOnly);
+        Ui.Palette filterPalette = Ui.palette(this, darkMode);
+        fav.setTextColor(filterPalette.onSurface);
+        fav.setButtonTintList(android.content.res.ColorStateList.valueOf(filterPalette.primary));
         filter.addView(fav);
         wrap.addView(filter);
 
@@ -493,18 +626,18 @@ public class MainActivity extends Activity {
             List<Models.NoteMeta> notes = store.search(searchQuery, notebookId);
             List<Models.NoteMeta> filtered = new ArrayList<Models.NoteMeta>();
             for (Models.NoteMeta m: notes) if (!showFavoritesOnly || m.favorite) filtered.add(m);
-            if (filtered.isEmpty()) list.addView(infoText("Not bulunamadı. '+ Not' ile oluşturun."));
+            if (filtered.isEmpty()) list.addView(infoText(getString(R.string.no_notes)));
             for (final Models.NoteMeta m: filtered) {
                 LinearLayout card = card();
-                TextView t = new TextView(MainActivity.this); t.setText((m.favorite?"★ ":"") + m.title); t.setTextSize(16); t.setTextColor(darkMode?0xFFE6E1E5:0xFF1C1B1F); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-                TextView p = new TextView(MainActivity.this); p.setText(m.preview==null||m.preview.isEmpty()?"(boş not)":m.preview); p.setTextSize(12); p.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F); p.setMaxLines(2);
-                TextView meta = new TextView(MainActivity.this); meta.setText(formatDate(m.updatedAt)); meta.setTextSize(10); meta.setTextColor(darkMode?0xFF938F99:0xFF79747E);
+                TextView t = new TextView(MainActivity.this); t.setText((m.favorite?"★ ":"") + m.title); t.setTextSize(16); t.setTextColor(Ui.palette(MainActivity.this, darkMode).onSurface); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+                TextView p = new TextView(MainActivity.this); p.setText(m.preview==null||m.preview.isEmpty()?getString(R.string.empty_note):m.preview); p.setTextSize(12); p.setTextColor(Ui.palette(MainActivity.this, darkMode).onSurfaceVariant); p.setMaxLines(2);
+                TextView meta = new TextView(MainActivity.this); meta.setText(formatDate(m.updatedAt)); meta.setTextSize(10); meta.setTextColor(Ui.palette(MainActivity.this, darkMode).outline);
                 card.addView(t); card.addView(p); card.addView(meta);
                 LinearLayout row = new LinearLayout(MainActivity.this); row.setOrientation(LinearLayout.HORIZONTAL);
-                row.addView(smallBtn("Aç", new Runnable(){ public void run(){ openNoteFromList(m.id); }}));
+                row.addView(smallBtn(getString(R.string.open), new Runnable(){ public void run(){ openNoteFromList(m.id); }}));
                 row.addView(smallBtn(m.favorite?"Fav-":"Fav", new Runnable(){ public void run(){ toggleFavorite(m.id); showNotes(notebookId); }}));
-                row.addView(smallBtn("Taşı", new Runnable(){ public void run(){ moveNoteDialog(m); }}));
-                row.addView(smallBtn("Sil", new Runnable(){ public void run(){ deleteNoteConfirm(m); }}));
+                row.addView(smallBtn(getString(R.string.move), new Runnable(){ public void run(){ moveNoteDialog(m); }}));
+                row.addView(smallBtn(getString(R.string.delete), new Runnable(){ public void run(){ deleteNoteConfirm(m); }}));
                 card.addView(row);
                 card.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ openNoteFromList(m.id); }});
                 list.addView(card);
@@ -519,7 +652,7 @@ public class MainActivity extends Activity {
     private void openNote(String noteId) {
         saveNowIfDirty();
         Models.NoteDoc doc = store.loadNote(noteId);
-        if (doc == null) { Toast.makeText(this, "Not yüklenemedi", Toast.LENGTH_SHORT).show(); return; }
+        if (doc == null) { Toast.makeText(this, getString(R.string.note_load_failed), Toast.LENGTH_SHORT).show(); return; }
         currentDoc = doc; currentNoteId = noteId; currentNotebookId = doc.meta.notebookId;
         dirty = false;
         renderEditor();
@@ -528,16 +661,16 @@ public class MainActivity extends Activity {
     private void renderEditor() {
         if (currentDoc == null) return;
         currentScreen = "editor";
-        setToolbar(currentDoc.meta.title, viewMode ? "İzleme modu" : "Düzenleme modu");
+        setToolbar(currentDoc.meta.title, viewMode ? getString(R.string.view_mode) : getString(R.string.edit_mode));
 
         // Tek kompakt buton: menü (kaydet/izle/dışa aktar vb. bunun içinde).
-        addAction(viewMode ? "✎ Düzenle" : "✓ Bitir", new Runnable(){ public void run(){
+        addAction(viewMode ? getString(R.string.edit_action) : getString(R.string.done_action), new Runnable(){ public void run(){
             if (viewMode) {
                 viewMode = false;
             } else {
                 saveNowIfDirty();
                 viewMode = true;
-                Toast.makeText(MainActivity.this, "Kaydedildi • İzleme modu", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, getString(R.string.saved_view_mode), Toast.LENGTH_SHORT).show();
             }
             renderEditor();
         }});
@@ -563,22 +696,22 @@ public class MainActivity extends Activity {
                 top.addView(tagsTv);
             }
         } else {
-            final EditText titleEt = new EditText(this); titleEt.setText(currentDoc.meta.title); titleEt.setTextSize(22); titleEt.setTypeface(titleEt.getTypeface(), android.graphics.Typeface.BOLD);
-            titleEt.setHint("Not başlığı");
-            titleEt.addTextChangedListener(simpleWatcher(new Runnable(){ public void run(){ currentDoc.meta.title = titleEt.getText().toString().trim().isEmpty()?"Adsız not":titleEt.getText().toString().trim(); scheduleSave(); }}));
+            final EditText titleEt = Ui.editText(this, getString(R.string.note_title_hint)); titleEt.setText(currentDoc.meta.title); titleEt.setTextSize(22); titleEt.setTypeface(titleEt.getTypeface(), android.graphics.Typeface.BOLD);
+            titleEt.addTextChangedListener(simpleWatcher(new Runnable(){ public void run(){ currentDoc.meta.title = titleEt.getText().toString().trim().isEmpty()?getString(R.string.untitled_note):titleEt.getText().toString().trim(); scheduleSave(); }}));
             top.addView(titleEt);
-            final EditText tagsEt = new EditText(this); tagsEt.setHint("Etiketler (virgülle)"); tagsEt.setTextSize(13);
+            final EditText tagsEt = Ui.editText(this, getString(R.string.tags_hint)); tagsEt.setTextSize(13);
             tagsEt.setText(joinTags(currentDoc.meta.tags));
             tagsEt.addTextChangedListener(simpleWatcher(new Runnable(){ public void run(){ currentDoc.meta.tags = parseTags(tagsEt.getText().toString()); scheduleSave(); }}));
             top.addView(tagsEt);
         }
         wrap.addView(top);
+        addReminderStatus(wrap);
 
         // Blok ekleme: tek büyük buton → 4 ana seçenek (kalabalık araç çubuğu yerine).
         if (!viewMode) {
             Ui.Palette pal = Ui.palette(this, darkMode);
             Button addBig = new Button(this);
-            addBig.setText("+  İçerik ekle");
+            addBig.setText(getString(R.string.editor_add_content));
             addBig.setAllCaps(false);
             addBig.setTextSize(16);
             addBig.setTextColor(pal.onPrimaryContainer);
@@ -623,43 +756,90 @@ public class MainActivity extends Activity {
             Expressive.animateListItem(v, i);
         }
         if (currentDoc.blocks.isEmpty()) {
-            blocksList.addView(infoText(viewMode ? "Boş not. Düzenlemek için '✎ Düzenle'ye dokunun." : "Boş not. Yukarıdan blok ekleyin."));
+            blocksList.addView(infoText(viewMode ? getString(R.string.empty_note_view) : getString(R.string.empty_note_edit)));
         }
     }
 
     /** 4 büyük seçenekli içerik ekleme paneli (metin / tablo / görsel / daha fazlası). */
     private void showAddBlockChooser() {
         if (currentDoc == null || viewMode) return;
+        if (!advancedMode) {
+            showSimpleAddBlockChooser();
+            return;
+        }
         Ui.Palette pal = Ui.palette(this, darkMode);
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(20), dp(20), dp(20), dp(12));
         panel.setBackgroundColor(pal.surface);
 
-        TextView title = Ui.title(this, "İçerik ekle", darkMode);
+        TextView title = Ui.title(this, getString(R.string.add_content_title), darkMode);
         title.setPadding(0,0,0,dp(6));
         panel.addView(title);
-        TextView hint = Ui.subtitle(this, "Ne eklemek istiyorsunuz?", darkMode);
+        TextView hint = Ui.subtitle(this, getString(R.string.add_content_question), darkMode);
         hint.setPadding(0,0,0,dp(14));
         panel.addView(hint);
 
         final AlertDialog[] dlg = new AlertDialog[1];
 
         LinearLayout row1 = new LinearLayout(this); row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.addView(bigAddChoice(pal, "📝", "Metin", "Yazı / başlık", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.PARAGRAPH); }}));
+        row1.addView(bigAddChoice(pal, "📝", getString(R.string.block_paragraph), getString(R.string.text_subtitle), new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.PARAGRAPH); }}));
         row1.addView(spaceH());
-        row1.addView(bigAddChoice(pal, "📊", "Tablo", "Satır & sütun", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.TABLE); }}));
+        row1.addView(bigAddChoice(pal, "📊", getString(R.string.block_table), getString(R.string.table_subtitle), new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); addBlock(BlockRegistry.TABLE); }}));
         panel.addView(row1);
 
         LinearLayout row2 = new LinearLayout(this); row2.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams r2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         r2.topMargin = dp(10); row2.setLayoutParams(r2);
-        row2.addView(bigAddChoice(pal, "🎬", "Foto/video", "Fotoğraf veya video ekle", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); pickImage(); }}));
+        row2.addView(bigAddChoice(pal, "🎬", getString(R.string.photo_video), getString(R.string.photo_video_subtitle), new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); pickImage(); }}));
         row2.addView(spaceH());
-        row2.addView(bigAddChoice(pal, "➕", "Diğer", "Liste, çizim, grafik…", new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); showMoreBlockTypes(); }}));
+        row2.addView(bigAddChoice(pal, "➕", getString(R.string.other), getString(R.string.other_subtitle), new Runnable(){ public void run(){ if(dlg[0]!=null) dlg[0].dismiss(); showMoreBlockTypes(); }}));
         panel.addView(row2);
 
-        dlg[0] = new AlertDialog.Builder(this).setView(panel).create();
+        dlg[0] = Ui.dialogBuilder(this).setView(panel).create();
+        dlg[0].show();
+    }
+
+    private void showSimpleAddBlockChooser() {
+        Ui.Palette pal = Ui.palette(this, darkMode);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20), dp(20), dp(20), dp(12));
+        panel.setBackgroundColor(pal.surface);
+
+        TextView title = Ui.title(this, getString(R.string.add_content_title), darkMode);
+        title.setPadding(0, 0, 0, dp(6));
+        panel.addView(title);
+        TextView hint = Ui.subtitle(this, getString(R.string.simple_mode_hint), darkMode);
+        hint.setPadding(0, 0, 0, dp(14));
+        panel.addView(hint);
+
+        String[] icons = {"H", "T", "L", "N", "Y", "A"};
+        String[] labels = {getString(R.string.block_heading), getString(R.string.block_paragraph), getString(R.string.block_bullets), getString(R.string.block_numbered), getString(R.string.block_todo), getString(R.string.block_quote)};
+        String[] types = {BlockRegistry.HEADING, BlockRegistry.PARAGRAPH, BlockRegistry.BULLETS,
+                BlockRegistry.NUMBERED, BlockRegistry.TODO, BlockRegistry.QUOTE};
+        final AlertDialog[] dlg = new AlertDialog[1];
+        for (int r = 0; r < 3; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (r > 0) rowLp.topMargin = dp(10);
+            row.setLayoutParams(rowLp);
+            for (int c = 0; c < 2; c++) {
+                final int index = r * 2 + c;
+                final String type = types[index];
+                row.addView(bigAddChoice(pal, icons[index], labels[index], getString(R.string.basic_block), new Runnable() {
+                    public void run() {
+                        if (dlg[0] != null) dlg[0].dismiss();
+                        addBlock(type);
+                    }
+                }));
+                if (c == 0) row.addView(spaceH());
+            }
+            panel.addView(row);
+        }
+        dlg[0] = Ui.dialogBuilder(this).setView(panel).create();
         dlg[0].show();
     }
 
@@ -687,14 +867,20 @@ public class MainActivity extends Activity {
     private View spaceH() { View v = new View(this); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(10),1); v.setLayoutParams(lp); return v; }
 
     private void showMoreBlockTypes() {
-        List<BlockRegistry.Definition> definitions = BlockRegistry.more();
+        List<BlockRegistry.Definition> definitions = new ArrayList<BlockRegistry.Definition>();
+        for (BlockRegistry.Definition definition : BlockRegistry.more()) {
+            if (advancedMode || BlockRegistry.isSimpleType(definition.id)) {
+                definitions.add(definition);
+            }
+        }
+        if (definitions.isEmpty()) return;
         final String[] labels = new String[definitions.size()];
         final String[] types = new String[definitions.size()];
         for (int i = 0; i < definitions.size(); i++) {
-            labels[i] = definitions.get(i).label;
+            labels[i] = BlockRegistry.label(this, definitions.get(i).id);
             types[i] = definitions.get(i).id;
         }
-        new AlertDialog.Builder(this).setTitle("Diğer içerik türleri").setItems(labels, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
+        Ui.dialogBuilder(this).setTitle("Diğer içerik türleri").setItems(labels, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
             if (BlockRegistry.AUDIO.equals(types[which])) showAudioSourceChooser();
             else if (BlockRegistry.PDF.equals(types[which])) pickPdf();
             else addBlock(types[which]);
@@ -703,13 +889,17 @@ public class MainActivity extends Activity {
 
     private void addBlock(String type) {
         if (viewMode || currentDoc == null) return;
+        if (!advancedMode && !BlockRegistry.isSimpleType(type)) {
+            toast("Bu blok kapsamlı modda kullanılabilir");
+            return;
+        }
         currentDoc.blocks.add(BlockRegistry.create(type));
         dirty = true;
         renderEditor();
     }
 
     private void showAudioSourceChooser() {
-        new AlertDialog.Builder(this).setTitle("Ses ekle")
+        Ui.dialogBuilder(this).setTitle("Ses ekle")
             .setItems(new String[]{"Ses kaydet", "Dosyadan ekle"}, new android.content.DialogInterface.OnClickListener() {
                 @Override public void onClick(android.content.DialogInterface d, int which) {
                     if (which == 0) addBlock(BlockRegistry.AUDIO);
@@ -730,6 +920,7 @@ public class MainActivity extends Activity {
 
     private void pickAudio() {
         if (viewMode || currentDoc == null) return;
+        if (!advancedMode) { toast("Ses ekleme kapsamlı modda kullanılabilir"); return; }
         pendingAudioNoteId = currentDoc.meta.id;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -842,6 +1033,7 @@ public class MainActivity extends Activity {
 
     private void pickPdf() {
         if (viewMode || currentDoc == null) return;
+        if (!advancedMode) { toast("PDF ekleme kapsamlı modda kullanılabilir"); return; }
         pendingPdfNoteId = currentDoc.meta.id;
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -933,13 +1125,13 @@ public class MainActivity extends Activity {
     private void openPdfViewer(final Models.Block block) {
         if (block == null || currentDoc == null) return;
         final Models.NoteDoc note = currentDoc;
-        File file = store.attachmentFile(block.data.optString("name", ""));
+        File file = store.attachmentFile(BlockRegistry.attachmentName(block));
         if (!file.exists()) {
             toast("PDF dosyası bulunamadı");
             return;
         }
         if (pdfViewer != null) pdfViewer.dismiss();
-        pdfViewer = new PdfViewer(this, store, block, !viewMode, new PdfViewer.Callback() {
+        pdfViewer = new PdfViewer(this, store, block, advancedMode && !viewMode, new PdfViewer.Callback() {
             public void onChanged() { onPdfBlockChanged(note, block); }
             public void onExport(Models.Block pdfBlock) {
                 startAnnotatedPdfExport(note.meta.id, pdfBlock);
@@ -985,7 +1177,7 @@ public class MainActivity extends Activity {
     }
 
     private void startAnnotatedPdfExport(String noteId, Models.Block block) {
-        if (block == null || block.data.optString("name", "").isEmpty()) return;
+        if (block == null || BlockRegistry.attachmentName(block).isEmpty()) return;
         saveNowIfDirty();
         pendingPdfExportNoteId = noteId;
         pendingPdfExportBlockId = block.id;
@@ -1010,6 +1202,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             public void run() {
                 OutputStream output = null;
+                File temp = null;
                 try {
                     Models.NoteDoc doc = store.loadNote(noteId);
                     Models.Block selected = null;
@@ -1022,14 +1215,17 @@ public class MainActivity extends Activity {
                         }
                     }
                     if (selected == null) throw new IOException("PDF bloğu bulunamadı");
-                    File file = store.attachmentFile(selected.data.optString("name", ""));
+                    File file = store.attachmentFile(BlockRegistry.attachmentName(selected));
                     if (!file.exists()) throw new IOException("PDF dosyası bulunamadı");
                     JSONArray copy = new JSONArray();
                     JSONArray source = selected.data.optJSONArray("annotations");
                     if (source != null) copy = new JSONArray(source.toString());
-                    output = getContentResolver().openOutputStream(uri, "wt");
-                    if (output == null) throw new IOException("Çıktı dosyası açılamadı");
+                    temp = File.createTempFile("mine_pdf_", ".pdf", getCacheDir());
+                    output = new FileOutputStream(temp);
                     PdfExport.exportAnnotated(file, copy, output);
+                    output.close();
+                    output = null;
+                    commitExport(temp, uri);
                     handler.post(new Runnable() {
                         public void run() { toast("Açıklamalı PDF dışa aktarıldı"); }
                     });
@@ -1041,6 +1237,7 @@ public class MainActivity extends Activity {
                     if (output != null) {
                         try { output.close(); } catch (Exception ignored) {}
                     }
+                    if (temp != null) temp.delete();
                 }
             }
         }).start();
@@ -1127,9 +1324,9 @@ public class MainActivity extends Activity {
             toast("Önce kaydı durdurun veya vazgeçin");
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Bloğu sil").setMessage("Bu blok silinsin mi?")
-            .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ if (idx>=0 && idx<currentDoc.blocks.size()){ currentDoc.blocks.remove(idx); dirty=true; saveNowIfDirty(); store.cleanupOrphanAttachments(); renderEditor(); } }})
-            .setNegativeButton("İptal", null).show();
+        Ui.dialogBuilder(this).setTitle("Bloğu sil").setMessage("Bu blok silinsin mi?")
+            .setPositiveButton(getString(R.string.common_delete), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ if (idx>=0 && idx<currentDoc.blocks.size()){ currentDoc.blocks.remove(idx); dirty=true; saveNowIfDirty(); store.cleanupOrphanAttachments(); renderEditor(); } }})
+            .setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 
     private void moveBlock(int idx, int delta) {
@@ -1139,6 +1336,63 @@ public class MainActivity extends Activity {
         Models.Block b = currentDoc.blocks.remove(idx);
         currentDoc.blocks.add(n, b);
         dirty = true; renderEditor();
+    }
+
+    private void addReminderStatus(LinearLayout parent) {
+        if (currentDoc == null) return;
+        List<Reminder> reminders = store.reminders().listForNote(currentDoc.meta.id);
+        if (reminders.isEmpty()) return;
+        StringBuilder text = new StringBuilder(getString(reminders.size() == 1 ? R.string.reminders_status_count_one : R.string.reminders_status_count, reminders.size()));
+        Reminder next = null;
+        long now = System.currentTimeMillis();
+        for (Reminder reminder : reminders) {
+            if (reminder.enabled && reminder.triggerAt >= now && (next == null || reminder.triggerAt < next.triggerAt)) next = reminder;
+        }
+        if (next != null) text.append(" • ").append(getString(R.string.reminders_next))
+                .append(" ").append(ReminderDialog.formatDateTime(this, next.triggerAt));
+        TextView status = Ui.label(this, text.toString(), darkMode);
+        status.setTextColor(Ui.palette(this, darkMode).primary);
+        status.setPadding(dp(12), dp(2), dp(12), dp(4));
+        status.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showNoteReminders(); }
+        });
+        parent.addView(status);
+    }
+
+    private void showNoteReminders() {
+        if (currentDoc == null) return;
+        final String noteId = currentDoc.meta.id;
+        final List<Reminder> reminders = store.reminders().listForNote(noteId);
+        if (reminders.isEmpty()) {
+            ReminderDialog.showForNote(this, store, noteId, null, new Runnable() {
+                public void run() { renderEditor(); }
+            });
+            return;
+        }
+        String[] items = new String[reminders.size() + 1];
+        for (int i = 0; i < reminders.size(); i++) {
+            Reminder reminder = reminders.get(i);
+            items[i] = reminder.title + " • " + ReminderDialog.formatDateTime(this, reminder.triggerAt);
+        }
+        items[reminders.size()] = getString(R.string.reminders_add_another);
+        Ui.dialogBuilder(this).setTitle(getString(R.string.reminders_manage)).setItems(items,
+                new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        if (which == reminders.size()) {
+                            ReminderDialog.showForNote(MainActivity.this, store, noteId, null, new Runnable() {
+                                public void run() { renderEditor(); }
+                            });
+                        } else if (which >= 0 && which < reminders.size()) {
+                            ReminderDialog.showForNote(MainActivity.this, store, noteId, reminders.get(which), new Runnable() {
+                                public void run() { renderEditor(); }
+                            });
+                        }
+                    }
+                }).show();
+    }
+
+    private void openReminderManager() {
+        startActivity(new Intent(this, ReminderActivity.class));
     }
 
     private void showNoteMenu() {
@@ -1156,8 +1410,9 @@ public class MainActivity extends Activity {
         items.add("Dışa aktar...");
         items.add("Widget'a ekle/çıkar");
         items.add("Notu sil");
+        items.add(getString(R.string.reminders_manage));
         final String[] arr = items.toArray(new String[0]);
-        new AlertDialog.Builder(this).setTitle("Not seçenekleri").setItems(arr, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
+        Ui.dialogBuilder(this).setTitle("Not seçenekleri").setItems(arr, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
             if (currentDoc == null) return;
             String sel = arr[which];
             if (sel.startsWith("Düzenlemeye geç")) { viewMode=false; renderEditor(); }
@@ -1172,6 +1427,7 @@ public class MainActivity extends Activity {
             else if (sel.equals("Dışa aktar...")) { showExportMenu(currentDoc.meta.id); }
             else if (sel.equals("Widget'a ekle/çıkar")) { toggleWidgetSelection(currentDoc.meta.id); }
             else if (sel.equals("Notu sil")) { deleteNoteConfirm(currentDoc.meta); }
+            else if (sel.equals(getString(R.string.reminders_manage))) { showNoteReminders(); }
         }}).show();
     }
     private String notePlainText() {
@@ -1186,7 +1442,7 @@ public class MainActivity extends Activity {
     }
     private void applySpellFixes() {
         if (currentDoc == null) return;
-        new AlertDialog.Builder(this).setTitle("Güvenli düzeltmeleri uygula")
+        Ui.dialogBuilder(this).setTitle("Güvenli düzeltmeleri uygula")
             .setMessage("Boşluk ve noktalama gibi güvenli düzeltmeler uygulanacak. Türkçe karakter dönüşümü yapılmaz. Devam edilsin mi?")
             .setPositiveButton("Uygula", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){
                 for (Models.Block b: currentDoc.blocks) {
@@ -1203,13 +1459,13 @@ public class MainActivity extends Activity {
                     }
                 }
                 dirty=true; saveNowIfDirty(); renderEditor(); toast("Güvenli yazım düzeltmeleri uygulandı");
-            }}).setNegativeButton("İptal", null).show();
+            }}).setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 
     // --- Widgets ---
     private void toggleWidgetSelection(String noteId) {
         boolean added = NotesWidgetProvider.toggle(this, noteId);
-        Toast.makeText(this, added ? "Not widget'a eklendi" : "Not widget'tan çıkarıldı", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, added ? getString(R.string.widget_added) : getString(R.string.widget_removed), Toast.LENGTH_SHORT).show();
         refreshWidgets();
     }
     private void refreshWidgets() {
@@ -1224,33 +1480,33 @@ public class MainActivity extends Activity {
 
     // --- CRUD helpers ---
     private void promptNewNotebook() {
-        final EditText et = new EditText(this); et.setHint("Defter adı");
-        new AlertDialog.Builder(this).setTitle("Yeni defter").setView(pad(et)).setPositiveButton("Oluştur", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.addNotebook(et.getText().toString()); showNotebooks(); }}).setNegativeButton("İptal",null).show();
+        final EditText et = Ui.editText(this, getString(R.string.notebook_name_hint));
+        Ui.dialogBuilder(this).setTitle(getString(R.string.new_notebook_title)).setView(pad(et)).setPositiveButton(getString(R.string.create), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.addNotebook(et.getText().toString()); showNotebooks(); }}).setNegativeButton(getString(R.string.common_cancel),null).show();
     }
     private void renameNotebook(final Models.Notebook nb) {
-        final EditText et = new EditText(this); et.setText(nb.name);
-        new AlertDialog.Builder(this).setTitle("Defteri yeniden adlandır").setView(pad(et)).setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.renameNotebook(nb.id, et.getText().toString().trim().isEmpty()?nb.name:et.getText().toString().trim()); showNotebooks(); }}).setNegativeButton("İptal",null).show();
+        final EditText et = Ui.editText(this, getString(R.string.notebook_name_hint)); et.setText(nb.name);
+        Ui.dialogBuilder(this).setTitle(getString(R.string.rename_notebook)).setView(pad(et)).setPositiveButton(getString(R.string.common_save), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.renameNotebook(nb.id, et.getText().toString().trim().isEmpty()?nb.name:et.getText().toString().trim()); showNotebooks(); }}).setNegativeButton(getString(R.string.common_cancel),null).show();
     }
     private void deleteNotebook(final Models.Notebook nb) {
-        new AlertDialog.Builder(this).setTitle("Defteri sil").setMessage("'" + nb.name + "' ve içindeki notlar silinsin mi?")
-            .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.deleteNotebook(nb.id); showNotebooks(); }})
-            .setNegativeButton("İptal", null).show();
+        Ui.dialogBuilder(this).setTitle(getString(R.string.delete_notebook_title)).setMessage(getString(R.string.delete_notebook_message, nb.name))
+            .setPositiveButton(getString(R.string.common_delete), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ store.deleteNotebook(nb.id); showNotebooks(); }})
+            .setNegativeButton(getString(R.string.common_cancel), null).show();
     }
     private void createNote(String notebookId) {
         if (notebookId == null) { List<Models.Notebook> nbs=store.listNotebooks(); if(nbs.isEmpty()) return; notebookId=nbs.get(0).id; }
-        Models.NoteDoc doc = store.createNote(notebookId, "Yeni not");
+        Models.NoteDoc doc = store.createNote(notebookId, getString(R.string.new_note_title));
         viewMode = false; // yeni not doğrudan düzenleme modunda açılır
         openNote(doc.meta.id);
     }
     private void promptRenameNote() {
         if (currentDoc == null) return;
-        final EditText et = new EditText(this); et.setText(currentDoc.meta.title);
-        new AlertDialog.Builder(this).setTitle("Notu yeniden adlandır").setView(pad(et)).setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ currentDoc.meta.title = et.getText().toString().trim().isEmpty()?currentDoc.meta.title:et.getText().toString().trim(); dirty=true; saveNowIfDirty(); renderEditor(); }}).setNegativeButton("İptal",null).show();
+        final EditText et = Ui.editText(this, getString(R.string.note_title_hint)); et.setText(currentDoc.meta.title);
+        Ui.dialogBuilder(this).setTitle(getString(R.string.rename_note_title)).setView(pad(et)).setPositiveButton(getString(R.string.common_save), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ currentDoc.meta.title = et.getText().toString().trim().isEmpty()?currentDoc.meta.title:et.getText().toString().trim(); dirty=true; saveNowIfDirty(); renderEditor(); }}).setNegativeButton(getString(R.string.common_cancel),null).show();
     }
     private void promptEditTags() {
         if (currentDoc == null) return;
-        final EditText et = new EditText(this); et.setText(joinTags(currentDoc.meta.tags)); et.setHint("etiket1, etiket2");
-        new AlertDialog.Builder(this).setTitle("Etiketler").setView(pad(et)).setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ currentDoc.meta.tags = parseTags(et.getText().toString()); dirty=true; saveNowIfDirty(); renderEditor(); }}).setNegativeButton("İptal",null).show();
+        final EditText et = Ui.editText(this, getString(R.string.tags_hint_example)); et.setText(joinTags(currentDoc.meta.tags));
+        Ui.dialogBuilder(this).setTitle(getString(R.string.tags_title)).setView(pad(et)).setPositiveButton(getString(R.string.common_save), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){ currentDoc.meta.tags = parseTags(et.getText().toString()); dirty=true; saveNowIfDirty(); renderEditor(); }}).setNegativeButton(getString(R.string.common_cancel),null).show();
     }
     private void toggleFavorite(String noteId) {
         Models.NoteDoc d = store.loadNote(noteId); if (d==null) return; d.meta.favorite = !d.meta.favorite; store.saveNote(d);
@@ -1260,37 +1516,37 @@ public class MainActivity extends Activity {
         final List<Models.Notebook> nbs = store.listNotebooks();
         String[] names = new String[nbs.size()];
         for (int i=0;i<nbs.size();i++) names[i]=nbs.get(i).name;
-        new AlertDialog.Builder(this).setTitle("Deftere taşı").setItems(names, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){ store.moveNote(m.id, nbs.get(which).id); if (currentDoc!=null && currentDoc.meta.id.equals(m.id)) { currentDoc.meta.notebookId=nbs.get(which).id; currentNotebookId=nbs.get(which).id; } showNotes(currentNotebookId!=null?currentNotebookId:nbs.get(which).id); }}).show();
+        Ui.dialogBuilder(this).setTitle(getString(R.string.move_to_notebook)).setItems(names, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){ store.moveNote(m.id, nbs.get(which).id); if (currentDoc!=null && currentDoc.meta.id.equals(m.id)) { currentDoc.meta.notebookId=nbs.get(which).id; currentNotebookId=nbs.get(which).id; } showNotes(currentNotebookId!=null?currentNotebookId:nbs.get(which).id); }}).show();
     }
     private void deleteNoteConfirm(final Models.NoteMeta m) {
-        new AlertDialog.Builder(this).setTitle("Çöp kutusuna taşı")
-            .setMessage("'" + m.title + "' çöp kutusuna taşınacak (5 gün içinde geri yüklenebilir).")
-            .setPositiveButton("Taşı", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){
+        Ui.dialogBuilder(this).setTitle(getString(R.string.move_to_trash_title))
+            .setMessage(getString(R.string.move_to_trash_message, m.title))
+            .setPositiveButton(getString(R.string.move_action), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int w){
                 store.moveToTrash(m.id);
                 if (currentDoc!=null && currentDoc.meta.id.equals(m.id)) { currentDoc=null; currentNoteId=null; }
                 refreshWidgets();
                 showNotes(m.notebookId);
-                toast("Not çöp kutusuna taşındı");
+                toast(getString(R.string.note_moved_trash));
             }})
-            .setNegativeButton("İptal", null).show();
+            .setNegativeButton(getString(R.string.common_cancel), null).show();
     }
 
     private void showTrash() {
         saveNowIfDirty();
         currentDoc = null; currentNoteId = null; currentNotebookId = null; currentScreen = "trash";
-        setToolbar("Çöp Kutusu", "5 gün sonra otomatik silinir");
+        setToolbar(getString(R.string.trash_title), getString(R.string.trash_subtitle));
         final List<Models.NoteMeta> trashed = store.listTrashedNotes();
         if (!trashed.isEmpty()) {
-            addAction("Temizle", new Runnable(){ public void run(){
-                new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Çöp Kutusunu Temizle")
-                    .setMessage("Çöp kutusundaki tüm notlar kalıcı olarak silinecek. Bu işlem geri alınamaz!")
-                    .setPositiveButton("Kalıcı Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
+            addAction(getString(R.string.clear_trash), new Runnable(){ public void run(){
+                Ui.dialogBuilder(MainActivity.this)
+                    .setTitle(getString(R.string.clear_trash_title))
+                    .setMessage(getString(R.string.clear_trash_message))
+                    .setPositiveButton(getString(R.string.delete_permanently), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
                         int n = store.emptyTrash();
-                        toast(n + " not kalıcı olarak silindi");
+                        toast(I18n.noteCount(MainActivity.this, n) + " • " + getString(R.string.note_deleted_permanently));
                         showTrash();
                     }})
-                    .setNegativeButton("İptal", null).show();
+                    .setNegativeButton(getString(R.string.common_cancel), null).show();
             }});
         }
 
@@ -1298,33 +1554,33 @@ public class MainActivity extends Activity {
         LinearLayout list = new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(12), dp(12), dp(12), dp(24));
         if (trashed.isEmpty()) {
-            list.addView(infoText("Çöp kutusu boş."));
+            list.addView(infoText(getString(R.string.trash_empty)));
         }
         long now = System.currentTimeMillis();
         for (final Models.NoteMeta m : trashed) {
             LinearLayout card = card();
-            TextView t = new TextView(this); t.setText(m.title); t.setTextSize(16); t.setTextColor(darkMode?0xFFE6E1E5:0xFF1C1B1F); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+            TextView t = new TextView(this); t.setText(m.title); t.setTextSize(16); t.setTextColor(Ui.palette(this, darkMode).onSurface); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
             long remMs = Math.max(0L, Store.TRASH_RETENTION_MS - (now - m.deletedAt));
             int remDays = (int) Math.ceil(remMs / (24.0 * 60.0 * 60.0 * 1000.0));
-            TextView meta = new TextView(this); meta.setText("Silinme: " + formatDate(m.deletedAt) + " • " + remDays + " gün kaldı");
-            meta.setTextSize(11); meta.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
+            TextView meta = new TextView(this); meta.setText(getString(R.string.trash_days_left, formatDate(m.deletedAt), remDays));
+            meta.setTextSize(11); meta.setTextColor(Ui.palette(this, darkMode).onSurfaceVariant);
             card.addView(t); card.addView(meta);
             LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
-            row.addView(smallBtn("Geri yükle", new Runnable(){ public void run(){
-                if (store.restoreFromTrash(m.id)) toast("Not geri yüklendi");
+            row.addView(smallBtn(getString(R.string.restore), new Runnable(){ public void run(){
+                if (store.restoreFromTrash(m.id)) toast(getString(R.string.note_restored));
                 refreshWidgets();
                 showTrash();
             }}));
-            row.addView(smallBtn("Kalıcı sil", new Runnable(){ public void run(){
-                new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("Kalıcı sil")
-                    .setMessage("'" + m.title + "' kalıcı olarak silinecek. Bu işlem geri alınamaz!")
-                    .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
+            row.addView(smallBtn(getString(R.string.delete_permanently), new Runnable(){ public void run(){
+                Ui.dialogBuilder(MainActivity.this)
+                    .setTitle(getString(R.string.delete_permanently_title))
+                    .setMessage(getString(R.string.delete_permanently_message, m.title))
+                    .setPositiveButton(getString(R.string.common_delete), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
                         store.deleteNotePermanently(m.id);
-                        toast("Not kalıcı olarak silindi");
+                        toast(getString(R.string.note_deleted_permanently));
                         showTrash();
                     }})
-                    .setNegativeButton("İptal", null).show();
+                    .setNegativeButton(getString(R.string.common_cancel), null).show();
             }}));
             card.addView(row);
             list.addView(card);
@@ -1350,7 +1606,7 @@ public class MainActivity extends Activity {
             dirty = false;
             // Widget'ta gösterilen not değiştiyse içeriği hemen yenile.
             if (NotesWidgetProvider.selectedIds(this).contains(currentDoc.meta.id)) refreshWidgets();
-        } else Toast.makeText(this, "Kayıt hatası: not diske yazılamadı", Toast.LENGTH_LONG).show();
+        } else Toast.makeText(this, getString(R.string.save_error), Toast.LENGTH_LONG).show();
     }
 
     // --- Settings ---
@@ -1366,47 +1622,105 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         currentDoc = null; currentScreen = "settings";
-        setToolbar("Ayarlar", "MINE Note");
+        setToolbar(getString(R.string.settings_title), getString(R.string.app_name));
         ScrollView sv = new ScrollView(this);
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(16),dp(16),dp(16),dp(24));
 
-        box.addView(sectionTitle("Görünüm"));
-        final Switch dark = new Switch(this); dark.setText("Koyu tema"); dark.setChecked(darkMode);
-        dark.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean v){ darkMode=v; prefs.edit().putBoolean("dark",v).apply(); saveNowIfDirty(); buildUi(false); }});
-        box.addView(dark);
-        final Switch adv = new Switch(this); adv.setText("Kapsamlı mod (gelişmiş araçlar)"); adv.setChecked(advancedMode);
-        adv.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean v){ advancedMode=v; prefs.edit().putBoolean("advanced",v).apply(); Toast.makeText(MainActivity.this, v?"Kapsamlı mod açık":"Hızlı mod açık", Toast.LENGTH_SHORT).show(); }});
+        box.addView(sectionTitle(getString(R.string.appearance)));
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] themeValues = {"system", "light", "dark"};
+        String[] themeLabels = {getString(R.string.system), getString(R.string.light), getString(R.string.dark)};
+        for (int i = 0; i < themeValues.length; i++) {
+            final String value = themeValues[i];
+            boolean selected = value.equals(themeMode);
+            Button themeButton = Ui.button(this, themeLabels[i], selected, darkMode,
+                    new View.OnClickListener() {
+                        public void onClick(View v) {
+                            themeMode = value;
+                            darkMode = resolveDarkMode();
+                            prefs.edit().putString("theme_mode", themeMode).putBoolean("dark", darkMode).apply();
+                            saveNowIfDirty();
+                            applyActivityTheme();
+                            buildUi(false);
+                        }
+                    });
+            LinearLayout.LayoutParams themeLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            themeLp.rightMargin = dp(6);
+            themeButton.setLayoutParams(themeLp);
+            themeRow.addView(themeButton);
+        }
+        box.addView(themeRow);
+        final Button adv = Ui.button(this,
+                advancedMode ? getString(R.string.comprehensive_mode_on) : getString(R.string.comprehensive_mode_off),
+                advancedMode, darkMode, new View.OnClickListener() {
+                    public void onClick(View v) {
+                        advancedMode = !advancedMode;
+                        prefs.edit().putBoolean("advanced", advancedMode).apply();
+                        saveNowIfDirty();
+                        Toast.makeText(MainActivity.this,
+                                advancedMode ? getString(R.string.simple_mode_off) : getString(R.string.simple_mode_on),
+                                Toast.LENGTH_SHORT).show();
+                        showSettings();
+                    }
+                });
         box.addView(adv);
 
-        box.addView(sectionTitle("Vurgu rengi"));
+        box.addView(sectionTitle(getString(R.string.accent_color)));
         box.addView(accentRow());
 
-        box.addView(sectionTitle("Medya codec desteği"));
-        box.addView(actionRow("Cihazın decoder listesini göster", new Runnable() {
+        box.addView(sectionTitle(getString(R.string.language)));
+        box.addView(actionRow(getString(R.string.language_choice), new Runnable() {
+            public void run() { showLanguageDialog(); }
+        }));
+        box.addView(actionRow(getString(R.string.reminders_title), new Runnable() {
+            public void run() { openReminderManager(); }
+        }));
+
+        box.addView(sectionTitle(getString(R.string.media_codec_support)));
+        box.addView(actionRow(getString(R.string.show_decoder_list), new Runnable() {
             public void run() { showMediaCapabilities(); }
         }));
 
-        box.addView(sectionTitle("Veri ve dışa aktarma"));
+        box.addView(sectionTitle(getString(R.string.data_and_export)));
         TextView info = new TextView(this);
-        info.setText("Notlar cihazda yerel olarak saklanır (JSON). Dışa aktarma: JSON/Markdown/HTML/ZIP. İçe aktarma: JSON ve ZIP yedeği (ekler dahil). Karma içerik (çizim SVG, grafik veri, tablolar) JSON/ZIP içinde korunur. Markdown'da çizim/grafik özet+JSON olarak yer alır.");
+        info.setText(getString(R.string.storage_info));
         info.setTextSize(13); info.setPadding(0,0,0,dp(8));
         box.addView(info);
-        box.addView(actionRow("Tüm notları JSON olarak dışa aktar", new Runnable(){ public void run(){ exportAllJson(); }}));
-        box.addView(actionRow("Tüm notları ZIP yedekle (ekler dahil)", new Runnable(){ public void run(){ exportAllZip(); }}));
-        box.addView(actionRow("JSON içe aktar", new Runnable(){ public void run(){ importJson(); }}));
-        box.addView(actionRow("ZIP yedeği içe aktar", new Runnable(){ public void run(){ importZip(); }}));
+        box.addView(actionRow(getString(R.string.export_all_json), new Runnable(){ public void run(){ exportAllJson(); }}));
+        box.addView(actionRow(getString(R.string.export_all_zip), new Runnable(){ public void run(){ exportAllZip(); }}));
+        box.addView(actionRow(getString(R.string.import_json), new Runnable(){ public void run(){ importJson(); }}));
+        box.addView(actionRow(getString(R.string.import_zip), new Runnable(){ public void run(){ importZip(); }}));
 
-        box.addView(actionRow("Çöp Kutusu (5 gün otomatik silme)", new Runnable(){ public void run(){ showTrash(); }}));
+        box.addView(actionRow(getString(R.string.trash_settings), new Runnable(){ public void run(){ showTrash(); }}));
 
-        box.addView(sectionTitle("Hakkında"));
+        box.addView(sectionTitle(getString(R.string.about)));
         TextView about = new TextView(this);
-        about.setText("MINE Note v" + appVersionName() + "\nKarma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, ses, bağlantı.\nWidget'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.\nDepolama: " + getFilesDir().getAbsolutePath() + "/notecraft");
-        about.setTextSize(12); about.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F);
+        about.setText(getString(R.string.about_text, appVersionName(), getFilesDir().getAbsolutePath() + "/notecraft"));
+        about.setTextSize(12); about.setTextColor(Ui.palette(this, darkMode).onSurfaceVariant);
         about.setOnLongClickListener(new View.OnLongClickListener(){ public boolean onLongClick(View v){ eggOnAboutLongPress(); return true; }});
         box.addView(about);
 
         sv.addView(box);
         setContent(sv, 4); // Ayarlar: büyüyerek
+    }
+
+    private void showLanguageDialog() {
+        final String[] values = I18n.LANGUAGES;
+        String[] labels = {
+                getString(R.string.language_tr), getString(R.string.language_en),
+                getString(R.string.language_es), getString(R.string.language_ru)
+        };
+        Ui.dialogBuilder(this).setTitle(getString(R.string.language_choice)).setItems(labels,
+                new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        if (which >= 0 && which < values.length) {
+                            prefs.edit().putString(I18n.KEY_LANGUAGE, values[which]).apply();
+                            recreate();
+                        }
+                    }
+                }).show();
     }
 
     private void showMediaCapabilities() {
@@ -1423,10 +1737,10 @@ public class MainActivity extends Activity {
                         text.setTextSize(12);
                         text.setPadding(dp(16), dp(12), dp(16), dp(12));
                         scroll.addView(text);
-                        new AlertDialog.Builder(MainActivity.this)
+                        Ui.dialogBuilder(MainActivity.this)
                                 .setTitle("Medya codec desteği")
                                 .setView(scroll)
-                                .setPositiveButton("Kapat", null)
+                                .setPositiveButton(getString(R.string.common_close), null)
                                 .show();
                     }
                 });
@@ -1435,39 +1749,48 @@ public class MainActivity extends Activity {
     }
 
     private View accentRow() {
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, 0, 0, dp(4));
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
         final Object[][] presets = new Object[][]{
-            {0, "Sistem"},
-            {0xFF6750A4, "Mor"},
-            {0xFF3F63C0, "Mavi"},
-            {0xFF3F6E45, "Yeşil"},
-            {0xFFA55015, "Turuncu"},
-            {0xFF9C4147, "Pembe"}
+            {0, getString(R.string.system)},
+            {0xFF6750A4, getString(R.string.color_purple)},
+            {0xFF3F63C0, getString(R.string.color_blue)},
+            {0xFF3F6E45, getString(R.string.color_green)},
+            {0xFFA55015, getString(R.string.color_orange)},
+            {0xFF9C4147, getString(R.string.color_pink)}
         };
-        for (final Object[] pset : presets) {
-            final int color = (Integer) pset[0];
-            int bg = color == 0 ? Ui.palette(this, darkMode).primary : color;
-            Button b = Ui.expressivePillButton(this, (String) pset[1], bg, new Runnable(){ public void run(){
-                if (color == 0) prefs.edit().remove("accent_color").apply();
-                else prefs.edit().putInt("accent_color", color).apply();
-                saveNowIfDirty();
-                buildUi(false);
-            }});
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(6);
-            b.setLayoutParams(lp);
-            row.addView(b);
+        int custom = Expressive.customAccent(this, 0);
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                final Object[] pset = presets[r * 3 + c];
+                final int color = (Integer) pset[0];
+                boolean selected = color == 0 ? custom == 0 : custom == color;
+                Button b = Ui.button(this, (String) pset[1], selected, darkMode,
+                        new View.OnClickListener() {
+                            public void onClick(View v) {
+                                if (color == 0) prefs.edit().remove("accent_color").apply();
+                                else prefs.edit().putInt("accent_color", color).apply();
+                                saveNowIfDirty();
+                                buildUi(false);
+                            }
+                        });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = dp(6);
+                if (r > 0) lp.topMargin = dp(6);
+                b.setLayoutParams(lp);
+                row.addView(b);
+            }
+            container.addView(row);
         }
-        hsv.addView(row);
-        return hsv;
+        return container;
     }
     // --- Export / Import ---
     private void showExportMenu(final String noteId) {
         String[] items = new String[]{"JSON","Markdown","HTML","ZIP (JSON+ekler)"};
-        new AlertDialog.Builder(this).setTitle("Dışa aktar").setItems(items, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
+        Ui.dialogBuilder(this).setTitle(getString(R.string.common_export)).setItems(items, new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d,int which){
             if (which==0) exportNoteJson(noteId);
             else if (which==1) exportNoteMarkdown(noteId);
             else if (which==2) exportNoteHtml(noteId);
@@ -1523,6 +1846,7 @@ public class MainActivity extends Activity {
             return;
         }
         try {
+            final Uri target = uri;
             if (requestCode == REQ_PICK_IMAGE) {
                 handlePickedImage(uri, data.getFlags());
             } else if (requestCode == REQ_PICK_AUDIO) {
@@ -1532,25 +1856,45 @@ public class MainActivity extends Activity {
             } else if (requestCode == REQ_EXPORT_ANNOTATED_PDF) {
                 exportAnnotatedPdf(uri);
             } else if (requestCode == REQ_EXPORT_JSON) {
-                String payload = "__all__".equals(pendingExportNoteId) ? buildAllJson() : buildNoteJson(pendingExportNoteId);
-                writeUri(uri, payload.getBytes("UTF-8"));
-                toast("JSON dışa aktarıldı");
+                final String noteId = pendingExportNoteId;
+                pendingExportNoteId = null;
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception {
+                        if ("__all__".equals(noteId)) writeAllJson(target);
+                        else writeNoteJson(target, noteId);
+                    }
+                }, "JSON dışa aktarıldı", false);
             } else if (requestCode == REQ_EXPORT_MD) {
-                writeUri(uri, buildMarkdown(pendingExportNoteId).getBytes("UTF-8"));
-                toast("Markdown dışa aktarıldı");
+                final String noteId = pendingExportNoteId;
+                pendingExportNoteId = null;
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { writeUriText(target, buildMarkdown(noteId)); }
+                }, "Markdown dışa aktarıldı", false);
             } else if (requestCode == REQ_EXPORT_HTML) {
-                writeUri(uri, buildHtml(pendingExportNoteId).getBytes("UTF-8"));
-                toast("HTML dışa aktarıldı");
+                final String noteId = pendingExportNoteId;
+                pendingExportNoteId = null;
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { writeUriText(target, buildHtml(noteId)); }
+                }, "HTML dışa aktarıldı", false);
             } else if (requestCode == REQ_EXPORT_ZIP) {
-                writeZip(uri, pendingExportNoteId);
-                toast("ZIP dışa aktarıldı");
+                final String noteId = pendingExportNoteId;
+                pendingExportNoteId = null;
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { writeZip(target, noteId); }
+                }, "ZIP dışa aktarıldı", false);
             } else if (requestCode == REQ_EXPORT_BACKUP_ZIP) {
-                writeAllBackupZip(uri);
-                toast("ZIP yedeği dışa aktarıldı");
+                pendingExportNoteId = null;
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { writeAllBackupZip(target); }
+                }, "ZIP yedeği dışa aktarıldı", false);
             } else if (requestCode == REQ_IMPORT_JSON) {
-                importJsonUri(uri);
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { importJsonUri(target); }
+                }, null, false);
             } else if (requestCode == REQ_IMPORT_ZIP) {
-                importZipUri(uri);
+                runBackground(new BackgroundTask() {
+                    public void run() throws Exception { importZipUri(target); }
+                }, null, false);
             }
         } catch (Exception e) {
             toast("İşlem başarısız: " + e.getMessage());
@@ -1560,6 +1904,7 @@ public class MainActivity extends Activity {
     /** Fotoğraf ve video aynı seçiciyle eklenir; blok türü geriye uyumluluk için "image" kalır. */
     private void pickImage() {
         if (viewMode || currentDoc == null) return;
+        if (!advancedMode) { toast("Fotoğraf/video ekleme kapsamlı modda kullanılabilir"); return; }
         pendingImageBlock = null;
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1765,30 +2110,145 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void writeUri(Uri uri, byte[] bytes) throws Exception {
-        OutputStream os = getContentResolver().openOutputStream(uri, "wt");
-        if (os == null) throw new IOException("Dosya açılamadı");
+    private interface BackgroundTask { void run() throws Exception; }
+
+    private void runBackground(final BackgroundTask task, final String successMessage, final boolean refresh) {
+        if (destroyed || isFinishing()) return;
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    task.run();
+                    handler.post(new Runnable() {
+                        public void run() {
+                            if (destroyed || isFinishing()) return;
+                            if (successMessage != null) toast(successMessage);
+                            if (refresh) showNotebooks();
+                        }
+                    });
+                } catch (final Exception error) {
+                    showBackgroundError(error);
+                } catch (final OutOfMemoryError error) {
+                    showBackgroundError(new IOException("Bellek yetmedi; daha küçük dosya veya ZIP kullanın"));
+                }
+            }
+        }).start();
+    }
+
+    private void showBackgroundError(final Throwable error) {
+        final String message = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+        handler.post(new Runnable() {
+            public void run() { toast("İşlem başarısız: " + message); }
+        });
+    }
+
+    private File newExportTemp() throws IOException {
+        return File.createTempFile("mine_export_", ".tmp", getCacheDir());
+    }
+
+    private void commitExport(File temp, Uri target) throws Exception {
+        OutputStream os = getContentResolver().openOutputStream(target, "wt");
+        if (os == null) throw new IOException("Hedef dosya açılamadı");
         try {
-            os.write(bytes);
+            FileInputStream in = new FileInputStream(temp);
+            try {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) os.write(buffer, 0, read);
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
             os.flush();
         } finally {
             try { os.close(); } catch (Exception ignored) {}
         }
     }
 
-    private String buildNoteJson(String noteId) throws Exception {
-        Models.NoteDoc d = store.loadNote(noteId);
-        if (d == null) throw new IOException("Not bulunamadı");
-        return d.toJson().toString(2);
+    private void writeUriText(Uri uri, String text) throws Exception {
+        File temp = newExportTemp();
+        try {
+            OutputStream os = new FileOutputStream(temp);
+            Writer writer = new OutputStreamWriter(os, "UTF-8");
+            try {
+                writer.write(text);
+                writer.flush();
+            } finally {
+                try { writer.close(); } catch (Exception ignored) {}
+            }
+            commitExport(temp, uri);
+        } finally {
+            temp.delete();
+        }
     }
-    private String buildAllJson() throws Exception {
-        JSONObject root = new JSONObject();
-        root.put("format", "notecraft-backup-v1");
-        JSONArray nbs = new JSONArray(); for (Models.Notebook nb: store.listNotebooks()) nbs.put(nb.toJson()); root.put("notebooks", nbs);
-        JSONArray notes = new JSONArray();
-        for (Models.NoteMeta m: store.listAllNotesIncludingTrash()) { Models.NoteDoc d = store.loadNote(m.id); if (d!=null) notes.put(d.toJson()); }
-        root.put("notes", notes);
-        return root.toString(2);
+
+    private void writeNoteJson(Uri uri, String noteId) throws Exception {
+        Models.NoteDoc doc = store.loadNote(noteId);
+        if (doc == null) throw new IOException("Not bulunamadı");
+        List<Models.NoteDoc> docs = Collections.singletonList(doc);
+        BackupManager.validateJsonAttachments(docs, store);
+        File temp = newExportTemp();
+        try {
+            OutputStream os = new FileOutputStream(temp);
+            Writer writer = new OutputStreamWriter(os, "UTF-8");
+            try {
+                JSONObject object = doc.toJson();
+                BackupManager.addJsonAttachments(object, docs, store);
+                writer.write(object.toString());
+                writer.flush();
+            } finally {
+                try { writer.close(); } catch (Exception ignored) {}
+            }
+            commitExport(temp, uri);
+        } finally {
+            temp.delete();
+        }
+    }
+
+    private void writeAllJson(Uri uri) throws Exception {
+        List<Models.NoteDoc> docs = loadAllDocs();
+        BackupManager.validateJsonAttachments(docs, store);
+        File temp = newExportTemp();
+        try {
+            OutputStream os = new FileOutputStream(temp);
+            Writer writer = new OutputStreamWriter(os, "UTF-8");
+            try {
+                writer.write("{\"format\":\"notecraft-backup-v1\",\"notebooks\":[");
+                boolean first = true;
+                for (Models.Notebook notebook : store.listNotebooks()) {
+                    if (!first) writer.write(",");
+                    writer.write(notebook.toJson().toString());
+                    first = false;
+                }
+                writer.write("],\"notes\":[");
+                first = true;
+                for (Models.NoteDoc doc : docs) {
+                    if (!first) writer.write(",");
+                    writer.write(doc.toJson().toString());
+                    first = false;
+                }
+                writer.write("],\"attachments\":");
+                BackupManager.writeJsonAttachments(writer, docs, store);
+                writer.write(",\"reminders\":");
+                writer.write(store.reminders().toJsonArray().toString());
+                writer.write("}");
+                writer.flush();
+            } finally {
+                try { writer.close(); } catch (Exception ignored) {}
+            }
+            commitExport(temp, uri);
+        } finally {
+            temp.delete();
+        }
+    }
+
+    private List<Models.NoteDoc> loadAllDocs() throws Exception {
+        List<Models.NoteDoc> docs = new ArrayList<Models.NoteDoc>();
+        for (Models.NoteMeta meta : store.listAllNotesIncludingTrash()) {
+            Models.NoteDoc doc = store.loadNote(meta.id);
+            if (doc == null) throw new IOException("Bozuk veya bulunamayan not: " + meta.id);
+            BackupManager.validateExportAttachments(doc, store);
+            docs.add(doc);
+        }
+        return docs;
     }
 
     /** Depolama sağlayıcısı MIME tipini yanlış verebildiği için ZIP imzasına bak. */
@@ -1823,34 +2283,25 @@ public class MainActivity extends Activity {
         }
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) throw new IOException("Dosya açılamadı");
-        ByteArrayOutputStream bos = new ByteArrayOutputStream(); byte[] buf=new byte[8192]; int r; while((r=in.read(buf))!=-1) bos.write(buf,0,r); in.close();
-        String text = new String(bos.toByteArray(), "UTF-8");
-        JSONObject o = new JSONObject(text);
-        int imported = 0;
-        if ("notecraft-backup-v1".equals(o.optString("format"))) {
-            JSONArray nbs = o.optJSONArray("notebooks");
-            if (nbs != null) {
-                List<Models.Notebook> existing = store.listNotebooks();
-                Map<String,Boolean> ids = new HashMap<String,Boolean>(); for (Models.Notebook nb: existing) ids.put(nb.id,true);
-                for (int i=0;i<nbs.length();i++){ JSONObject nb=nbs.optJSONObject(i); if(nb==null) continue; Models.Notebook n=Models.Notebook.fromJson(nb); if(!ids.containsKey(n.id)){ existing.add(n); ids.put(n.id,true);} }
-                store.saveNotebooks(existing);
-            }
-            JSONArray notes = o.optJSONArray("notes");
-            Set<String> existIds = new HashSet<String>();
-            for (Models.NoteMeta m: store.listAllNotesIncludingTrash()) existIds.add(m.id);
-            if (notes != null) { for(int i=0;i<notes.length();i++){
-                JSONObject no=notes.optJSONObject(i); if(no==null) continue;
-                Models.NoteDoc d=Models.NoteDoc.fromJson(no);
-                if (existIds.contains(d.meta.id)) continue; // idempotent
-                if (store.saveNote(d)) imported++;
-            } }
-        } else if ("notecraft-note-v1".equals(o.optString("format")) || o.has("meta")) {
-            Models.NoteDoc d = Models.NoteDoc.fromJson(o); d.meta.id = Models.uid(); d.meta.title = d.meta.title + " (içe aktarıldı)";
-            if (store.saveNote(d)) imported=1;
-        } else {
-            throw new IOException("Tanınmayan JSON formatı");
+        final BackupManager.Result result;
+        try {
+            String text = BackupManager.readText(in, BackupManager.MAX_JSON_TEXT_BYTES);
+            JSONObject object = new JSONObject(text);
+            result = BackupManager.importDocument(store, object, null);
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
         }
-        toast(imported + " not içe aktarıldı");
+        handler.post(new Runnable() {
+            public void run() { showImportResult(result, "JSON"); }
+        });
+    }
+
+    private void showImportResult(BackupManager.Result result, String kind) {
+        if (destroyed || isFinishing() || result == null) return;
+        String message = result.imported + " not " + kind + "'ten içe aktarıldı";
+        if (result.skipped > 0) message += " (" + result.skipped + " mevcut atlandı)";
+        if (!result.warnings.isEmpty()) message += " — " + result.warnings.get(0);
+        toast(message);
         showNotebooks();
     }
     private String buildMarkdown(String noteId) throws Exception {
@@ -1859,7 +2310,16 @@ public class MainActivity extends Activity {
         sb.append("# ").append(d.meta.title).append("\n\n");
         if (!d.meta.tags.isEmpty()) { sb.append("Etiketler: ").append(joinTags(d.meta.tags)).append("\n\n"); }
         for (Models.Block b : d.blocks) sb.append(BlockCodec.toMarkdown(b));
+        if (hasAttachments(d)) sb.append("\nMedya ekleri için ZIP dışa aktarmayı kullanın.\n");
         return sb.toString();
+    }
+
+    private boolean hasAttachments(Models.NoteDoc doc) {
+        for (Models.Block block : doc.blocks) {
+            String name = BlockRegistry.attachmentName(block);
+            if (name != null && !name.isEmpty()) return true;
+        }
+        return false;
     }
 
     private String buildHtml(String noteId) throws Exception {
@@ -1870,6 +2330,7 @@ public class MainActivity extends Activity {
         sb.append("<style>body{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1c1b1f}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #cac4d0;padding:6px}th{background:#eaddff}.block{margin:12px 0}.meta{color:#49454f;font-size:13px}img{max-width:100%;height:auto}</style></head><body>");
         sb.append("<h1>").append(esc(d.meta.title)).append("</h1>");
         if (!d.meta.tags.isEmpty()) sb.append("<div class='meta'>Etiketler: ").append(esc(joinTags(d.meta.tags))).append("</div>");
+        if (hasAttachments(d)) sb.append("<p class='meta'>Medya ekleri için ZIP dışa aktarmayı kullanın.</p>");
         for (Models.Block b: d.blocks) {
             sb.append("<div class='block'>").append(BlockCodec.toHtml(b)).append("</div>");
         }
@@ -1879,186 +2340,133 @@ public class MainActivity extends Activity {
 
     private void writeZip(Uri uri, String noteId) throws Exception {
         Models.NoteDoc d = store.loadNote(noteId); if (d==null) throw new IOException("Not bulunamadı");
-        OutputStream os = getContentResolver().openOutputStream(uri, "wt");
-        if (os == null) throw new IOException("Dosya açılamadı");
-        ZipOutputStream zos = new ZipOutputStream(os);
+        BackupManager.validateExportAttachments(d, store);
+        File temp = newExportTemp();
         try {
-            putZip(zos, "note.json", d.toJson().toString(2).getBytes("UTF-8"));
-            putZip(zos, "note.md", buildMarkdown(noteId).getBytes("UTF-8"));
-            putZip(zos, "note.html", buildHtml(noteId).getBytes("UTF-8"));
-            Set<String> writtenAttachments = new HashSet<String>();
-            for (Models.Block b : d.blocks) {
-                String name = BlockRegistry.attachmentName(b);
-                if (name != null && !name.isEmpty()) {
-                    File f = store.attachmentFile(name); if (!f.exists()) continue;
-                    String entryName = "attachments/" + f.getName();
-                    if (!writtenAttachments.add(entryName)) continue;
-                    zos.putNextEntry(new ZipEntry(entryName));
-                    FileInputStream fis = new FileInputStream(f);
-                    try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) zos.write(buf,0,r); } finally { try{fis.close();}catch(Exception ignored){} }
-                    zos.closeEntry();
-                } else if (BlockRegistry.isDrawing(b)) {
-                    String svg = b.data.optString("svg",""); if (!svg.isEmpty()) putZip(zos, "drawings/" + b.id + ".svg", svg.getBytes("UTF-8"));
+            OutputStream os = new FileOutputStream(temp);
+            ZipOutputStream zos = new ZipOutputStream(os);
+            try {
+                putZipText(zos, "note.json", d.toJson().toString(2));
+                putZipText(zos, "note.md", buildMarkdown(noteId));
+                putZipText(zos, "note.html", buildHtml(noteId));
+                Set<String> writtenAttachments = new HashSet<String>();
+                for (Models.Block b : d.blocks) {
+                    String name = BlockRegistry.attachmentName(b);
+                    if (name != null && !name.isEmpty()) {
+                        File f = store.attachmentFile(name);
+                        if (!f.exists()) throw new IOException("Ek dosyası bulunamadı: " + name);
+                        String entryName = "attachments/" + f.getName();
+                        if (!writtenAttachments.add(entryName)) continue;
+                        zos.putNextEntry(new ZipEntry(entryName));
+                        FileInputStream fis = new FileInputStream(f);
+                        try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) zos.write(buf,0,r); } finally { try{fis.close();}catch(Exception ignored){} }
+                        zos.closeEntry();
+                    } else if (BlockRegistry.isDrawing(b)) {
+                        String svg = b.data.optString("svg",""); if (!svg.isEmpty()) putZipText(zos, "drawings/" + b.id + ".svg", svg);
+                    }
                 }
+                zos.finish();
+            } finally {
+                try { zos.close(); } catch (Exception ignored) {}
             }
-            zos.finish();
+            commitExport(temp, uri);
         } finally {
-            try { zos.close(); } catch (Exception ignored) {}
+            temp.delete();
         }
     }
-    private void putZip(ZipOutputStream zos, String name, byte[] bytes) throws Exception { zos.putNextEntry(new ZipEntry(name)); zos.write(bytes); zos.closeEntry(); }
+
+    private void putZipText(ZipOutputStream zos, String name, String text) throws Exception {
+        zos.putNextEntry(new ZipEntry(name));
+        Writer writer = new OutputStreamWriter(zos, "UTF-8");
+        writer.write(text);
+        writer.flush();
+        zos.closeEntry();
+    }
 
     private void writeAllBackupZip(Uri uri) throws Exception {
-        OutputStream os = getContentResolver().openOutputStream(uri, "wt");
-        if (os == null) throw new IOException("Dosya açılamadı");
-        ZipOutputStream zos = new ZipOutputStream(os);
+        List<Models.NoteDoc> docs = loadAllDocs();
+        File temp = newExportTemp();
         try {
-            // manifest
-            JSONObject root = new JSONObject();
-            root.put("format", "notecraft-backup-v1");
-            JSONArray nbs = new JSONArray(); for (Models.Notebook nb: store.listNotebooks()) nbs.put(nb.toJson()); root.put("notebooks", nbs);
-            JSONArray notes = new JSONArray();
-            for (Models.NoteMeta m: store.listAllNotesIncludingTrash()) { Models.NoteDoc d = store.loadNote(m.id); if (d!=null) notes.put(d.toJson()); }
-            root.put("notes", notes);
-            putZip(zos, "backup.json", root.toString(2).getBytes("UTF-8"));
-            // attachments
-            File attDir = store.attachmentsDir();
-            File[] atts = attDir.listFiles();
-            if (atts != null) {
-                for (File f: atts) {
-                    if (f.isFile() && !f.getName().endsWith(".tmp")) {
-                        zos.putNextEntry(new ZipEntry("attachments/" + f.getName()));
-                        FileInputStream fis = new FileInputStream(f);
+            OutputStream os = new FileOutputStream(temp);
+            ZipOutputStream zos = new ZipOutputStream(os);
+            try {
+                putBackupJson(zos, docs);
+                Set<String> writtenAttachments = new HashSet<String>();
+                for (Models.NoteDoc doc : docs) {
+                    for (Models.Block block : doc.blocks) {
+                        String name = BlockRegistry.attachmentName(block);
+                        if (name == null || name.isEmpty()) continue;
+                        File file = store.attachmentFile(name);
+                        if (!file.exists()) throw new IOException("Ek dosyası bulunamadı: " + name);
+                        String entryName = "attachments/" + file.getName();
+                        if (!writtenAttachments.add(entryName)) continue;
+                        zos.putNextEntry(new ZipEntry(entryName));
+                        FileInputStream fis = new FileInputStream(file);
                         try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) zos.write(buf,0,r); } finally { try{fis.close();}catch(Exception ignored){} }
                         zos.closeEntry();
                     }
                 }
+                zos.finish();
+            } finally {
+                try { zos.close(); } catch (Exception ignored) {}
             }
-            zos.finish();
+            commitExport(temp, uri);
         } finally {
-            try { zos.close(); } catch (Exception ignored) {}
+            temp.delete();
         }
+    }
+
+    private void putBackupJson(ZipOutputStream zos, List<Models.NoteDoc> docs) throws Exception {
+        zos.putNextEntry(new ZipEntry("backup.json"));
+        Writer writer = new OutputStreamWriter(zos, "UTF-8");
+        writer.write("{\"format\":\"notecraft-backup-v1\",\"notebooks\":[");
+        boolean first = true;
+        for (Models.Notebook notebook : store.listNotebooks()) {
+            if (!first) writer.write(",");
+            writer.write(notebook.toJson().toString());
+            first = false;
+        }
+        writer.write("],\"notes\":[");
+        first = true;
+        for (Models.NoteDoc doc : docs) {
+            if (!first) writer.write(",");
+            writer.write(doc.toJson().toString());
+            first = false;
+        }
+        writer.write("],\"reminders\":");
+        writer.write(store.reminders().toJsonArray().toString());
+        writer.write("}");
+        writer.flush();
+        zos.closeEntry();
     }
 
     private void importZipUri(Uri uri) throws Exception {
         InputStream in = getContentResolver().openInputStream(uri);
         if (in == null) throw new IOException("ZIP açılamadı");
-        File tmpDir = new File(getCacheDir(), "import_" + System.currentTimeMillis());
+        File tmpDir = new File(getCacheDir(), "import_" + Models.uid());
         if (!tmpDir.mkdirs() && !tmpDir.exists()) throw new IOException("Geçici klasör oluşturulamadı");
+        final BackupManager.Result result;
         try {
-            ZipInputStream zis = new ZipInputStream(new BufferedInputStream(in));
-            ZipEntry e;
-            byte[] buf = new byte[8192];
-            while ((e = zis.getNextEntry()) != null) {
-                if (e.isDirectory()) continue;
-                String name = e.getName();
-                // path traversal + absolute path koruması
-                if (name == null || name.isEmpty() || name.contains("..") || name.startsWith("/") || new File(name).isAbsolute()) { zis.closeEntry(); continue; }
-                File out = new File(tmpDir, name);
-                if (!out.getCanonicalPath().startsWith(tmpDir.getCanonicalPath() + File.separator)) { zis.closeEntry(); continue; }
-                File parent = out.getParentFile();
-                if (parent != null && !parent.exists()) parent.mkdirs();
-                FileOutputStream fos = new FileOutputStream(out);
-                try { int r; while((r=zis.read(buf))!=-1) fos.write(buf,0,r); fos.flush(); } finally { try{fos.close();}catch(Exception ignored){} }
-                zis.closeEntry();
-            }
-            zis.close();
-            // find backup json
+            BackupManager.extractZip(in, tmpDir);
             File backup = new File(tmpDir, "backup.json");
             if (!backup.exists()) backup = new File(tmpDir, "note.json");
             if (!backup.exists()) {
-                // try any json
-                File[] fs = tmpDir.listFiles();
-                if (fs != null) for (File f: fs) if (f.getName().endsWith(".json")) { backup = f; break; }
+                File[] files = tmpDir.listFiles();
+                if (files != null) for (File file : files) if (file.getName().endsWith(".json")) { backup = file; break; }
             }
             if (!backup.exists()) throw new IOException("ZIP içinde yedek JSON bulunamadı");
-            String text = readFileText(backup);
-            JSONObject o = new JSONObject(text);
-            Map<String, String> attachmentMap = importAttachments(tmpDir);
-            int imported = 0;
-            // mevcut not id'leri: tekrar import'ta çoğaltma yapmayız (idempotent)
-            Set<String> existingIds = new HashSet<String>();
-            for (Models.NoteMeta m: store.listAllNotesIncludingTrash()) existingIds.add(m.id);
-            if ("notecraft-backup-v1".equals(o.optString("format"))) {
-                JSONArray nbs = o.optJSONArray("notebooks");
-                if (nbs != null) {
-                    List<Models.Notebook> existing = store.listNotebooks();
-                    Map<String,Boolean> ids = new HashMap<String,Boolean>(); for (Models.Notebook nb: existing) ids.put(nb.id,true);
-                    for (int i=0;i<nbs.length();i++){ JSONObject nb=nbs.optJSONObject(i); if(nb==null) continue; Models.Notebook n=Models.Notebook.fromJson(nb); if(!ids.containsKey(n.id)){ existing.add(n); ids.put(n.id,true);} }
-                    store.saveNotebooks(existing);
-                }
-                JSONArray notes = o.optJSONArray("notes");
-                if (notes != null) { for(int i=0;i<notes.length();i++){
-                    JSONObject no=notes.optJSONObject(i); if(no==null) continue;
-                    Models.NoteDoc d=Models.NoteDoc.fromJson(no);
-                    if (existingIds.contains(d.meta.id)) continue; // aynı yedeği tekrar yüklemek çoğaltmaz
-                    remapAttachments(d, attachmentMap);
-                    if (store.saveNote(d)) imported++;
-                } }
-            } else if ("notecraft-note-v1".equals(o.optString("format")) || o.has("meta")) {
-                Models.NoteDoc d = Models.NoteDoc.fromJson(o); d.meta.id = Models.uid(); d.meta.title = d.meta.title + " (içe aktarıldı)";
-                remapAttachments(d, attachmentMap);
-                if (store.saveNote(d)) imported=1;
-            } else {
-                throw new IOException("Tanınmayan yedek formatı");
-            }
-            toast(imported + " not ZIP'ten içe aktarıldı");
-            showNotebooks();
+            String text = BackupManager.readTextFile(backup, BackupManager.MAX_JSON_TEXT_BYTES);
+            JSONObject object = new JSONObject(text);
+            result = BackupManager.importDocument(store, object, tmpDir);
         } finally {
             try { in.close(); } catch (Exception ignored) {}
             deleteRecursive(tmpDir);
         }
+        handler.post(new Runnable() {
+            public void run() { showImportResult(result, "ZIP"); }
+        });
     }
 
-    private Map<String, String> importAttachments(File tmpDir) throws Exception {
-        Map<String, String> map = new HashMap<String, String>();
-        File att = new File(tmpDir, "attachments");
-        if (!att.exists() || !att.isDirectory()) return map;
-        File[] files = att.listFiles();
-        if (files == null) return map;
-        for (File source : files) {
-            if (!source.isFile() || source.getName().endsWith(".tmp")) continue;
-            String sourceName = source.getName();
-            String safeName = Store.safeAttachmentName(sourceName);
-            File destination = store.attachmentFile(safeName);
-            if (destination.exists()) {
-                String extension = "";
-                int dot = safeName.lastIndexOf('.');
-                if (dot >= 0 && dot + 1 < safeName.length()) extension = safeName.substring(dot + 1);
-                destination = store.attachmentFile("att_" + Models.uid() + (extension.isEmpty() ? "" : "." + extension));
-            }
-            copyFileSimple(source, destination);
-            map.put(sourceName, destination.getName());
-            map.put(safeName, destination.getName());
-        }
-        return map;
-    }
-
-    private void remapAttachments(Models.NoteDoc doc, Map<String, String> map) {
-        if (doc == null || map == null || map.isEmpty()) return;
-        for (Models.Block block : doc.blocks) {
-            String name = BlockRegistry.attachmentName(block);
-            if (name == null || name.isEmpty()) continue;
-            String replacement = map.get(name);
-            if (replacement == null) replacement = map.get(Store.safeAttachmentName(name));
-            if (replacement != null) {
-                try { block.data.put("name", replacement); } catch (Exception ignored) {}
-            }
-        }
-    }
-
-    private static String readFileText(File f) throws Exception {
-        FileInputStream fis = new FileInputStream(f);
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) bos.write(buf,0,r);
-        fis.close();
-        return new String(bos.toByteArray(), "UTF-8");
-    }
-    private static void copyFileSimple(File a, File b) throws Exception {
-        FileInputStream fis = new FileInputStream(a);
-        FileOutputStream fos = new FileOutputStream(b);
-        try { byte[] buf=new byte[8192]; int r; while((r=fis.read(buf))!=-1) fos.write(buf,0,r); fos.flush(); } finally { try{fis.close();}catch(Exception ignored){} try{fos.close();}catch(Exception ignored){} }
-    }
     private static void deleteRecursive(File f) {
         if (f == null || !f.exists()) return;
         if (f.isDirectory()) { File[] kids=f.listFiles(); if(kids!=null) for(File k:kids) deleteRecursive(k); }
@@ -2074,8 +2482,8 @@ public class MainActivity extends Activity {
         Expressive.animateIn(l);
         return l;
     }
-    private TextView infoText(String s) { TextView t=new TextView(this); t.setText(s); t.setPadding(dp(8),dp(16),dp(8),dp(16)); t.setTextColor(darkMode?0xFFCAC4D0:0xFF49454F); return t; }
-    private TextView sectionTitle(String s) { TextView t=new TextView(this); t.setText(s); t.setTextSize(14); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD); t.setTextColor(darkMode?0xFFD0BCFF:0xFF6750A4); t.setPadding(0,dp(12),0,dp(6)); return t; }
+    private TextView infoText(String s) { TextView t=new TextView(this); t.setText(s); t.setPadding(dp(8),dp(16),dp(8),dp(16)); t.setTextColor(Ui.palette(this, darkMode).onSurfaceVariant); return t; }
+    private TextView sectionTitle(String s) { TextView t=new TextView(this); t.setText(s); t.setTextSize(14); t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD); t.setTextColor(Ui.palette(this, darkMode).primary); t.setPadding(0,dp(12),0,dp(6)); return t; }
     private Button smallBtn(String label, final Runnable action) {
         Ui.Palette pal = Ui.palette(this, darkMode);
         Button b = new Button(this); b.setText(label); b.setAllCaps(false); b.setTextSize(11);
@@ -2083,14 +2491,14 @@ public class MainActivity extends Activity {
         b.setBackground(Ui.rippleDrawable(this, Expressive.mixColors(pal.surfaceContainer, pal.surface, 0.55f),
                 pal.ripple, 14, android.graphics.Color.TRANSPARENT, 0));
         b.setStateListAnimator(null);
-        b.setMinHeight(0); b.setMinimumHeight(0); b.setPadding(dp(10),dp(6),dp(10),dp(6));
+        b.setMinHeight(0); b.setMinimumHeight(0); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(dp(10),dp(6),dp(10),dp(6));
         b.setOnClickListener(new View.OnClickListener(){ public void onClick(View v){ Expressive.tapBounce(v); action.run(); }});
         return b;
     }
     private View actionRow(String label, final Runnable action) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setPadding(0,dp(6),0,dp(6)); row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = new TextView(this); t.setText(label); t.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f)); t.setTextColor(darkMode?0xFFE6E1E5:0xFF1C1B1F);
-        Button b = smallBtn("Aç", action);
+        TextView t = new TextView(this); t.setText(label); t.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f)); t.setTextColor(Ui.palette(this, darkMode).onSurface);
+        Button b = smallBtn(getString(R.string.open), action);
         row.addView(t); row.addView(b); return row;
     }
     private View pad(View v) { FrameLayout f=new FrameLayout(this); f.setPadding(dp(16),dp(8),dp(16),0); f.addView(v); return f; }
@@ -2105,7 +2513,7 @@ public class MainActivity extends Activity {
         for (Models.Notebook nb : store.listNotebooks()) if (id.equals(nb.id)) return nb;
         return null;
     }
-    private String formatDate(long ms) { java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd MMM yyyy HH:mm", Locale.getDefault()); return f.format(new java.util.Date(ms)); }
+    private String formatDate(long ms) { java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("dd MMM yyyy HH:mm", I18n.localeFor(I18n.getLanguage(this))); return f.format(new java.util.Date(ms)); }
     private String joinTags(List<String> tags) { StringBuilder sb=new StringBuilder(); for(int i=0;i<tags.size();i++){ if(i>0) sb.append(", "); sb.append(tags.get(i)); } return sb.toString(); }
     private List<String> parseTags(String s) { List<String> out=new ArrayList<String>(); if(s==null) return out; for(String p: s.split(",")){ String t=p.trim(); if(!t.isEmpty() && !out.contains(t)) out.add(t);} return out; }
     private TextWatcher simpleWatcher(final Runnable fn) { return new TextWatcher(){ public void beforeTextChanged(CharSequence s,int a,int b,int c){} public void onTextChanged(CharSequence s,int a,int b,int c){} public void afterTextChanged(Editable s){ fn.run(); }}; }

@@ -91,13 +91,14 @@ final class PdfViewer {
         LinearLayout top = new LinearLayout(context);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(button("Kapat", new Runnable() { public void run() { if (dialog != null) dialog.dismiss(); } }));
-        TextView title = text(block.data.optString("name", "PDF"), 14, palette.onSurface);
+        top.addView(button(context.getString(R.string.pdf_close), new Runnable() { public void run() { if (dialog != null) dialog.dismiss(); } }));
+        String attachmentName = BlockRegistry.attachmentName(block);
+        TextView title = text(attachmentName.isEmpty() ? "PDF" : attachmentName, 14, palette.onSurface);
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        top.addView(button("Dışa aktar", new Runnable() { public void run() { export(); } }));
+        top.addView(button(context.getString(R.string.pdf_export), new Runnable() { public void run() { export(); } }));
         root.addView(top);
 
         LinearLayout navigation = new LinearLayout(context);
@@ -107,7 +108,7 @@ final class PdfViewer {
         nextButton = button("›", new Runnable() { public void run() { next(); } });
         Button zoomOut = button("−", new Runnable() { public void run() { changeZoom(-0.25f); } });
         Button zoomIn = button("+", new Runnable() { public void run() { changeZoom(0.25f); } });
-        pageLabel = text("Yükleniyor…", 13, palette.onSurfaceVariant);
+        pageLabel = text(context.getString(R.string.pdf_loading), 13, palette.onSurfaceVariant);
         pageLabel.setGravity(Gravity.CENTER);
         zoomLabel = text("100%", 12, palette.onSurfaceVariant);
         zoomLabel.setGravity(Gravity.CENTER);
@@ -124,16 +125,16 @@ final class PdfViewer {
             LinearLayout modeRow = new LinearLayout(context);
             modeRow.setOrientation(LinearLayout.HORIZONTAL);
             modeRow.setPadding(0, dp(2), 0, dp(2));
-            modeRow.addView(button("Metin notu", new Runnable() { public void run() { setMode(MODE_TEXT); } }));
-            modeRow.addView(button("Vurgu", new Runnable() { public void run() { setMode(MODE_HIGHLIGHT); } }));
-            modeRow.addView(button("Altını çiz", new Runnable() { public void run() { setMode(MODE_UNDERLINE); } }));
-            modeRow.addView(button("Serbest çizim", new Runnable() { public void run() { setMode(MODE_DRAW); } }));
-            modeRow.addView(button("Bitir", new Runnable() { public void run() { setMode(MODE_NONE); } }));
+            modeRow.addView(button(context.getString(R.string.pdf_text_note), new Runnable() { public void run() { setMode(MODE_TEXT); } }));
+            modeRow.addView(button(context.getString(R.string.pdf_highlight), new Runnable() { public void run() { setMode(MODE_HIGHLIGHT); } }));
+            modeRow.addView(button(context.getString(R.string.pdf_underline), new Runnable() { public void run() { setMode(MODE_UNDERLINE); } }));
+            modeRow.addView(button(context.getString(R.string.pdf_draw), new Runnable() { public void run() { setMode(MODE_DRAW); } }));
+            modeRow.addView(button(context.getString(R.string.pdf_done), new Runnable() { public void run() { setMode(MODE_NONE); } }));
             modes.addView(modeRow);
             root.addView(modes);
         }
 
-        statusLabel = text(editable ? "Açıklama eklemek için bir araç seçin." : "Salt okunur PDF görünümü", 12, palette.onSurfaceVariant);
+        statusLabel = text(editable ? context.getString(R.string.pdf_annotation_hint) : context.getString(R.string.pdf_read_only), 12, palette.onSurfaceVariant);
         statusLabel.setPadding(0, dp(2), 0, dp(4));
         root.addView(statusLabel);
 
@@ -142,7 +143,7 @@ final class PdfViewer {
         pageView.setMinimumHeight(dp(260));
         root.addView(pageView);
 
-        dialog = new AlertDialog.Builder(context).setView(root).setCancelable(true).create();
+        dialog = Ui.dialogBuilder(context).setView(root).setCancelable(true).create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
             public void onDismiss(DialogInterface ignored) { release(); }
         });
@@ -159,8 +160,8 @@ final class PdfViewer {
                 ParcelFileDescriptor localDescriptor = null;
                 PdfRenderer localRenderer = null;
                 try {
-                    File file = store.attachmentFile(block.data.optString("name", ""));
-                    if (!file.exists()) throw new IOException("PDF dosyası bulunamadı");
+                    File file = store.attachmentFile(BlockRegistry.attachmentName(block));
+                    if (!file.exists()) throw new IOException(context.getString(R.string.pdf_file_not_found));
                     localDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
                     localRenderer = new PdfRenderer(localDescriptor);
                     if (closed) {
@@ -176,7 +177,7 @@ final class PdfViewer {
                             pageCount = count;
                             try { block.data.put("pageCount", count); } catch (JSONException ignored) {}
                             if (count <= 0) {
-                                fail("PDF'de sayfa bulunamadı");
+                                fail(context.getString(R.string.pdf_page_not_found));
                             } else {
                                 loadPage(0);
                             }
@@ -185,7 +186,7 @@ final class PdfViewer {
                 } catch (final Exception e) {
                     closeQuietly(localRenderer, localDescriptor);
                     handler.post(new Runnable() {
-                        public void run() { fail("PDF açılamadı: " + message(e)); }
+                        public void run() { fail(context.getString(R.string.pdf_open_failed, message(e))); }
                     });
                 }
             }
@@ -195,7 +196,7 @@ final class PdfViewer {
     private void loadPage(final int index) {
         if (closed || renderer == null || index < 0 || index >= pageCount) return;
         final int request = ++renderRequest;
-        pageLabel.setText("Yükleniyor…");
+        pageLabel.setText(context.getString(R.string.pdf_loading));
         executor.execute(new Runnable() {
             public void run() {
                 PdfRenderer.Page page = null;
@@ -205,7 +206,7 @@ final class PdfViewer {
                     page = renderer.openPage(index);
                     int width = page.getWidth();
                     int height = page.getHeight();
-                    if (width <= 0 || height <= 0) throw new IOException("Sayfa boyutu okunamadı");
+                    if (width <= 0 || height <= 0) throw new IOException(context.getString(R.string.pdf_page_size_error));
                     float density = context.getResources().getDisplayMetrics().density;
                     float scale = Math.max(1f, density);
                     float maximumScale = MAX_PAGE_DIMENSION / (float) Math.max(width, height);
@@ -232,7 +233,7 @@ final class PdfViewer {
                     if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
                     handler.post(new Runnable() {
                         public void run() {
-                            if (!closed) Toast.makeText(context, "Sayfa açılamadı: " + message(e), Toast.LENGTH_LONG).show();
+                            if (!closed) Toast.makeText(context, context.getString(R.string.pdf_page_open_failed, message(e)), Toast.LENGTH_LONG).show();
                         }
                     });
                 } finally {
@@ -260,7 +261,7 @@ final class PdfViewer {
 
     private void updateNavigation() {
         if (pageLabel != null) {
-            pageLabel.setText(pageCount <= 0 ? "Yükleniyor…" : (pageIndex + 1) + " / " + pageCount);
+            pageLabel.setText(pageCount <= 0 ? context.getString(R.string.pdf_loading) : (pageIndex + 1) + " / " + pageCount);
         }
         if (zoomLabel != null) zoomLabel.setText(Math.round(zoom * 100f) + "%");
         if (previousButton != null) previousButton.setEnabled(pageIndex > 0);
@@ -271,23 +272,23 @@ final class PdfViewer {
         mode = newMode;
         if (pageView != null) pageView.setMode(mode);
         if (statusLabel != null) {
-            if (MODE_TEXT.equals(mode)) statusLabel.setText("Not eklemek için sayfaya dokunun.");
-            else if (MODE_HIGHLIGHT.equals(mode)) statusLabel.setText("Vurgulamak için alanı sürükleyin.");
-            else if (MODE_UNDERLINE.equals(mode)) statusLabel.setText("Altını çizmek için çizgi sürükleyin.");
-            else if (MODE_DRAW.equals(mode)) statusLabel.setText("Serbest çizim yapmak için parmakla çizin.");
-            else statusLabel.setText("Açıklama modu kapalı. Sayfayı kaydırmak için sürükleyin.");
+            if (MODE_TEXT.equals(mode)) statusLabel.setText(context.getString(R.string.pdf_note_mode_hint));
+            else if (MODE_HIGHLIGHT.equals(mode)) statusLabel.setText(context.getString(R.string.pdf_highlight_hint));
+            else if (MODE_UNDERLINE.equals(mode)) statusLabel.setText(context.getString(R.string.pdf_underline_hint));
+            else if (MODE_DRAW.equals(mode)) statusLabel.setText(context.getString(R.string.pdf_draw_hint));
+            else statusLabel.setText(context.getString(R.string.pdf_scroll_hint));
         }
     }
 
     private void requestText(final float x, final float y) {
         if (closed) return;
         final EditText input = new EditText(context);
-        input.setHint("PDF üzerine not…");
+        input.setHint(context.getString(R.string.pdf_note_hint));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(2);
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
         if (textDialog != null) textDialog.dismiss();
-        final AlertDialog noteDialog = new AlertDialog.Builder(context)
+        final AlertDialog noteDialog = Ui.dialogBuilder(context)
                 .setTitle("Metin notu")
                 .setView(input)
                 .setPositiveButton("Ekle", new DialogInterface.OnClickListener() {
@@ -296,7 +297,7 @@ final class PdfViewer {
                         if (!value.isEmpty()) addAnnotation(PdfAnnotations.text(pageIndex, x, y, value));
                     }
                 })
-                .setNegativeButton("İptal", null)
+                .setNegativeButton(context.getString(R.string.pdf_cancel), null)
                 .create();
         textDialog = noteDialog;
         noteDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -567,7 +568,7 @@ final class PdfViewer {
                         valid = Math.abs(x2 - x1) > 0.005f || Math.abs(y2 - y1) > 0.005f;
                     }
                     if (valid) addAnnotation(draft);
-                    else Toast.makeText(context, "Seçmek için sayfada sürükleyin", Toast.LENGTH_SHORT).show();
+                    else Toast.makeText(context, context.getString(R.string.pdf_select_drag), Toast.LENGTH_SHORT).show();
                 }
                 draft = null;
                 draftPoints = null;

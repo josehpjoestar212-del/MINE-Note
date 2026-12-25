@@ -1,6 +1,9 @@
 package com.buddyapps.minenotes;
 
+import android.util.Base64;
 import org.json.JSONArray;
+import java.nio.charset.Charset;
+import java.util.Locale;
 
 /**
  * Blokların Markdown ve HTML karşılıklarını tek yerden üretir.
@@ -14,7 +17,7 @@ public final class BlockCodec {
         if (block == null || block.data == null) return "";
         StringBuilder sb = new StringBuilder();
         if (BlockRegistry.HEADING.equals(block.type)) {
-            int level = block.data.optInt("level", 2);
+            int level = Math.max(1, Math.min(6, block.data.optInt("level", 2)));
             for (int i = 0; i < level; i++) sb.append('#');
             sb.append(' ').append(block.data.optString("text", "")).append("\n\n");
         } else if (BlockRegistry.PARAGRAPH.equals(block.type)) {
@@ -67,15 +70,17 @@ public final class BlockCodec {
                 sb.append("\n");
             }
         } else if (BlockRegistry.IMAGE.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             String caption = block.data.optString("caption", "");
             if (BlockRegistry.isVideo(block)) {
-                sb.append("[").append(caption.isEmpty() ? "Video" : caption).append("](attachments/").append(name).append(")\n\n");
+                sb.append("[").append(caption.isEmpty() ? "Video" : caption).append("](attachments/")
+                        .append(Store.safeAttachmentName(name)).append(")\n\n");
             } else {
-                sb.append("![").append(caption).append("](attachments/").append(name).append(")\n\n");
+                sb.append("![").append(caption).append("](attachments/")
+                        .append(Store.safeAttachmentName(name)).append(")\n\n");
             }
         } else if (BlockRegistry.AUDIO.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             if (name.isEmpty()) {
                 sb.append("[Ses dosyası yok]\n\n");
             } else {
@@ -83,7 +88,7 @@ public final class BlockCodec {
                         .append(Store.safeAttachmentName(name)).append(")\n\n");
             }
         } else if (BlockRegistry.PDF.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             if (name.isEmpty()) {
                 sb.append("[PDF dosyası yok]\n\n");
             } else {
@@ -91,16 +96,19 @@ public final class BlockCodec {
                         .append(Store.safeAttachmentName(name)).append(")\n\n");
             }
         } else if (BlockRegistry.DRAWING.equals(block.type)) {
-            sb.append("[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]\n\n```svg\n")
-                    .append(block.data.optString("svg", "")).append("\n```\n\n");
+            String uri = svgDataUri(block.data.optString("svg", ""));
+            if (uri.isEmpty()) sb.append("[Çizim]\n\n");
+            else sb.append("![Çizim](").append(uri).append(")\n\n");
         } else if (BlockRegistry.CHART.equals(block.type)) {
             sb.append("### ").append(block.data.optString("title", "Grafik")).append(" (")
                     .append(block.data.optString("chartType", "bar")).append(")\n\n");
             sb.append("- Etiketler: ").append(joinJsonArray(block.data.optJSONArray("labels")));
             sb.append("\n- Değerler: ").append(joinJsonArray(block.data.optJSONArray("values"))).append("\n\n");
         } else if (BlockRegistry.LINK.equals(block.type)) {
-            sb.append("[").append(block.data.optString("title", block.data.optString("url", "link")))
-                    .append("](").append(block.data.optString("url", "")).append(")\n\n");
+            String title = block.data.optString("title", block.data.optString("url", "link"));
+            String url = safeUrl(block.data.optString("url", ""));
+            if (url.isEmpty()) sb.append(title).append("\n\n");
+            else sb.append("[").append(title).append("](").append(url).append(")\n\n");
         } else if (BlockRegistry.DIVIDER.equals(block.type)) {
             sb.append("---\n\n");
         }
@@ -161,18 +169,22 @@ public final class BlockCodec {
             }
             sb.append("</table>");
         } else if (BlockRegistry.IMAGE.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             String caption = block.data.optString("caption", "");
             if (BlockRegistry.isVideo(block)) {
                 sb.append("<figure><video controls preload='metadata' src='attachments/")
                         .append(esc(Store.safeAttachmentName(name))).append("'></video><figcaption>")
                         .append(esc(caption.isEmpty() ? name : caption)).append("</figcaption></figure>");
+            } else if (name.isEmpty()) {
+                sb.append("<figure><div>Görsel dosyası yok</div></figure>");
             } else {
-                sb.append("<figure><div>Görsel: ").append(esc(name))
-                        .append("</div><figcaption>").append(esc(caption)).append("</figcaption></figure>");
+                sb.append("<figure><img loading='lazy' src='attachments/")
+                        .append(esc(Store.safeAttachmentName(name))).append("' alt='")
+                        .append(esc(caption)).append("'><figcaption>").append(esc(caption))
+                        .append("</figcaption></figure>");
             }
         } else if (BlockRegistry.AUDIO.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             if (name.isEmpty()) {
                 sb.append("<p>Ses dosyası yok</p>");
             } else {
@@ -183,7 +195,7 @@ public final class BlockCodec {
                         .append(esc(caption.isEmpty() ? name : caption)).append("</figcaption></figure>");
             }
         } else if (BlockRegistry.PDF.equals(block.type)) {
-            String name = block.data.optString("name", "");
+            String name = BlockRegistry.attachmentName(block);
             if (name.isEmpty()) {
                 sb.append("<p>PDF dosyası yok</p>");
             } else {
@@ -194,16 +206,20 @@ public final class BlockCodec {
                         .append("<figcaption>Açıklamalar JSON/ZIP yedeklerinde korunur.</figcaption></figure>");
             }
         } else if (BlockRegistry.DRAWING.equals(block.type)) {
-            sb.append(block.data.optString("svg", "<div>[Çizim]</div>"));
+            String uri = svgDataUri(block.data.optString("svg", ""));
+            if (uri.isEmpty()) sb.append("<div>[Çizim]</div>");
+            else sb.append("<img class='drawing' alt='Çizim' src='").append(uri).append("'>");
         } else if (BlockRegistry.CHART.equals(block.type)) {
             sb.append("<h3>").append(esc(block.data.optString("title", "Grafik"))).append("</h3><p>Tür: ")
                     .append(esc(block.data.optString("chartType", "bar"))).append("</p><p>Etiketler: ")
                     .append(esc(joinJsonArray(block.data.optJSONArray("labels")))).append("</p><p>Değerler: ")
                     .append(esc(joinJsonArray(block.data.optJSONArray("values")))).append("</p>");
         } else if (BlockRegistry.LINK.equals(block.type)) {
-            String url = block.data.optString("url", "");
-            sb.append("<p><a href='").append(esc(url)).append("'>")
-                    .append(esc(block.data.optString("title", url))).append("</a></p>");
+            String url = safeUrl(block.data.optString("url", ""));
+            String title = block.data.optString("title", url);
+            if (url.isEmpty()) sb.append("<p>").append(esc(title)).append("</p>");
+            else sb.append("<p><a href='").append(esc(url)).append("' rel='noopener noreferrer'>")
+                    .append(esc(title)).append("</a></p>");
         } else if (BlockRegistry.DIVIDER.equals(block.type)) {
             sb.append("<hr/>");
         }
@@ -245,6 +261,23 @@ public final class BlockCodec {
             out.append(String.valueOf(array.opt(i)));
         }
         return out.toString();
+    }
+
+    private static String svgDataUri(String svg) {
+        if (svg == null || svg.isEmpty() || svg.length() > 1000000) return "";
+        return "data:image/svg+xml;base64," + Base64.encodeToString(
+                svg.getBytes(Charset.forName("UTF-8")), Base64.NO_WRAP);
+    }
+
+    /** HTML/Markdown çıktısında komut şemalarını engeller. */
+    private static String safeUrl(String value) {
+        if (value == null) return "";
+        String url = value.trim();
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("http://") || lower.startsWith("https://")
+                || lower.startsWith("mailto:") || lower.startsWith("tel:")) return url;
+        // Göreli bağlantılar izinlidir; herhangi bir şema varsa sadece bilinenlere izin ver.
+        return url.indexOf(':') < 0 ? url : "";
     }
 
     private static String esc(String value) {
