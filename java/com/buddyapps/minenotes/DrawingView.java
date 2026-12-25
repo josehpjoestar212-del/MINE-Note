@@ -118,12 +118,12 @@ public class DrawingView extends View {
         if (w <= 0) w = Math.max(getWidth(), 800);
         if (h <= 0) h = Math.max(getHeight(), 600);
         StringBuilder sb = new StringBuilder();
-        sb.append("<svg xmlns='http://www.w3.org/2000/svg' width='").append(w).append("' height='").append(h).append("' viewBox='0 0 ").append(w).append(" ").append(h).append("'>");
-        sb.append("<rect width='100%' height='100%' fill='").append(colorHex(canvasBg)).append("'/>");
+        sb.append(I18n.t("<svg xmlns='http://www.w3.org/2000/svg' width='")).append(w).append(I18n.t("' height='")).append(h).append(I18n.t("' viewBox='0 0 ")).append(w).append(I18n.t(" ")).append(h).append("'>");
+        sb.append(I18n.t("<rect width='100%' height='100%' fill='")).append(colorHex(canvasBg)).append("'/>");
         for (Stroke s : strokes) {
             String color = s.eraser ? colorHex(canvasBg) : colorHex(s.color);
-            sb.append("<path d='").append(pathToD(s)).append("' fill='none' stroke='").append(color)
-              .append("' stroke-width='").append(s.width).append("' stroke-linecap='round' stroke-linejoin='round'/>");
+            sb.append(I18n.t("<path d='")).append(pathToD(s)).append(I18n.t("' fill='none' stroke='")).append(color)
+              .append(I18n.t("' stroke-width='")).append(s.width).append(I18n.t("' stroke-linecap='round' stroke-linejoin='round'/>"));
         }
         sb.append("</svg>");
         return sb.toString();
@@ -132,9 +132,9 @@ public class DrawingView extends View {
     private String pathToD(Stroke s) {
         StringBuilder d = new StringBuilder();
         for (float[] p : s.points) {
-            if (p[0] == 0) d.append("M").append(r(p[1])).append(" ").append(r(p[2])).append(" ");
-            else if (p[0] == 1) d.append("Q").append(r(p[1])).append(" ").append(r(p[2])).append(" ").append(r(p[3])).append(" ").append(r(p[4])).append(" ");
-            else if (p[0] == 2) d.append("L").append(r(p[1])).append(" ").append(r(p[2])).append(" ");
+            if (p[0] == 0) d.append("M").append(r(p[1])).append(I18n.t(" ")).append(r(p[2])).append(I18n.t(" "));
+            else if (p[0] == 1) d.append("Q").append(r(p[1])).append(I18n.t(" ")).append(r(p[2])).append(I18n.t(" ")).append(r(p[3])).append(I18n.t(" ")).append(r(p[4])).append(I18n.t(" "));
+            else if (p[0] == 2) d.append("L").append(r(p[1])).append(I18n.t(" ")).append(r(p[2])).append(I18n.t(" "));
         }
         return d.toString().trim();
     }

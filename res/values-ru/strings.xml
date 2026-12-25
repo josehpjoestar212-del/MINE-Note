@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MINE Note</string>
+    <string name="widget_notebooks_label">MINE Note — Defterler</string>
+    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
+    <string name="ui_0001" formatted="false">
+- Değerler: </string>
+    <string name="ui_0002" formatted="false">
+&gt; </string>
+    <string name="ui_0003" formatted="false">
+| </string>
+    <string name="ui_0004" formatted="false"> </string>
+    <string name="ui_0005" formatted="false">  |  </string>
+    <string name="ui_0006" formatted="false"> (</string>
+    <string name="ui_0007" formatted="false"> (импортировано)</string>
+    <string name="ui_0008" formatted="false"> дней осталось</string>
+    <string name="ui_0009" formatted="false"> заметка</string>
+    <string name="ui_0010" formatted="false"> заметок импортировано из ZIP</string>
+    <string name="ui_0011" formatted="false"> заметка импортирована</string>
+    <string name="ui_0012" formatted="false"> заметка удалена навсегда</string>
+    <string name="ui_0013" formatted="false"> {3,}</string>
+    <string name="ui_0014" formatted="false"> | </string>
+    <string name="ui_0015" formatted="false"> öneri daha.</string>
+    <string name="ui_0016" formatted="false"> • </string>
+    <string name="ui_0017" formatted="false"># </string>
+    <string name="ui_0018" formatted="false">### </string>
+    <string name="ui_0019" formatted="false">$1 $2</string>
+    <string name="ui_0020" formatted="false">\' fill=\'none\' stroke=\'</string>
+    <string name="ui_0021" formatted="false">\' height=\'</string>
+    <string name="ui_0022" formatted="false">\' будет удалена навсегда. Это действие невозможно отменить!</string>
+    <string name="ui_0023" formatted="false">\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/&gt;</string>
+    <string name="ui_0024" formatted="false">\' stroke-width=\'</string>
+    <string name="ui_0025" formatted="false">\' и содержащиеся в ней заметки будут удалены?</string>
+    <string name="ui_0026" formatted="false">\' viewBox=\'0 0 </string>
+    <string name="ui_0027" formatted="false">\' будет перемещена в корзину (можно восстановить в течение 5 дней).</string>
+    <string name="ui_0028" formatted="false">\'bir şey\' / \'hiçbir şey\' / \'her şey\' следует писать раздельно.</string>
+    <string name="ui_0029" formatted="false">Используйте \'teşekkürler\' или \'teşekkür ederim\'.</string>
+    <string name="ui_0030" formatted="false">(?iu)\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0031" formatted="false">([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])</string>
+    <string name="ui_0032" formatted="false">(пустой список)</string>
+    <string name="ui_0033" formatted="false">(пустая заметка)</string>
+    <string name="ui_0034" formatted="false">(пустая таблица)</string>
+    <string name="ui_0035" formatted="false">(нет изображения)</string>
+    <string name="ui_0036" formatted="false">(файл видео не найден)</string>
+    <string name="ui_0037" formatted="false">(нет видео)</string>
+    <string name="ui_0038" formatted="false">(нет рисунка)</string>
+    <string name="ui_0039" formatted="false">+  Добавить контент</string>
+    <string name="ui_0040" formatted="false">+ Тетрадь</string>
+    <string name="ui_0041" formatted="false">+ Заметка</string>
+    <string name="ui_0042" formatted="false">+ Строка</string>
+    <string name="ui_0043" formatted="false">+ Столбец</string>
+    <string name="ui_0044" formatted="false">+ Элемент</string>
+    <string name="ui_0045" formatted="false">, </string>
+    <string name="ui_0046" formatted="false">, $1</string>
+    <string name="ui_0047" formatted="false">- </string>
+    <string name="ui_0048" formatted="false">- Теги: </string>
+    <string name="ui_0049" formatted="false">- Строка</string>
+    <string name="ui_0050" formatted="false">- [</string>
+    <string name="ui_0051" formatted="false">--- | </string>
+    <string name="ui_0052" formatted="false">. </string>
+    <string name="ui_0053" formatted="false">Автоудаление через 5 дней</string>
+    <string name="ui_0054" formatted="false">&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=\'utf-8\'&gt;&lt;meta name=\'viewport\' content=\'width=device-width,initial-scale=1\'&gt;</string>
+    <string name="ui_0055" formatted="false">&lt;/h3&gt;&lt;p&gt;Тип: </string>
+    <string name="ui_0056" formatted="false">&lt;/p&gt;&lt;p&gt;Значения: </string>
+    <string name="ui_0057" formatted="false">&lt;/p&gt;&lt;p&gt;Теги: </string>
+    <string name="ui_0058" formatted="false">&lt;div class=\'block\'&gt;</string>
+    <string name="ui_0059" formatted="false">&lt;div class=\'meta\'&gt;Теги: </string>
+    <string name="ui_0060" formatted="false">&lt;div&gt;[Рисунок]&lt;/div&gt;</string>
+    <string name="ui_0061" formatted="false">&lt;p&gt;&lt;a href=\'</string>
+    <string name="ui_0062" formatted="false">&lt;path d=\'</string>
+    <string name="ui_0063" formatted="false">&lt;rect width=\'100%\' height=\'100%\' fill=\'</string>
+    <string name="ui_0064" formatted="false">&lt;style&gt;body{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1c1b1f}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #cac4d0;padding:6px}th{background:#eaddff}.block{margin:12px 0}.meta{color:#49454f;font-size:13px}img{max-width:100%;height:auto}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</string>
+    <string name="ui_0065" formatted="false">&lt;svg xmlns=\'http://www.w3.org/2000/svg\' width=\'</string>
+    <string name="ui_0066" formatted="false">&gt; </string>
+    <string name="ui_0067" formatted="false">Переименовать</string>
+    <string name="ui_0068" formatted="false">Тетрадь без названия</string>
+    <string name="ui_0069" formatted="false">Заметка без названия</string>
+    <string name="ui_0070" formatted="false">Цитата</string>
+    <string name="ui_0071" formatted="false">Цитата...</string>
+    <string name="ui_0072" formatted="false">Поиск...</string>
+    <string name="ui_0073" formatted="false">Настройки</string>
+    <string name="ui_0074" formatted="false">Разделитель</string>
+    <string name="ui_0075" formatted="false">Открыть</string>
+    <string name="ui_0076" formatted="false">Ссылка</string>
+    <string name="ui_0077" formatted="false">Не удалось открыть ссылку</string>
+    <string name="ui_0078" formatted="false">Заголовок ссылки</string>
+    <string name="ui_0079" formatted="false">Заголовок</string>
+    <string name="ui_0080" formatted="false">Заголовок...</string>
+    <string name="ui_0081" formatted="false">Семь нажатий на заголовок... Вы нашли! ✨</string>
+    <string name="ui_0082" formatted="false">Белый</string>
+    <string name="ui_0083" formatted="false">Откройте заметку и выберите \'Добавить на виджет\'</string>
+    <string name="ui_0084" formatted="false">Создать заметку</string>
+    <string name="ui_0085" formatted="false">Добавить рисунок</string>
+    <string name="ui_0086" formatted="false">Цвет блока</string>
+    <string name="ui_0087" formatted="false">Удалить блок</string>
+    <string name="ui_0088" formatted="false">Пустая заметка. Нажмите \'✎ Редактировать\' для редактирования.</string>
+    <string name="ui_0089" formatted="false">Пустая заметка. Добавьте блок сверху.</string>
+    <string name="ui_0090" formatted="false">Будут применены безопасные исправления пробелов и знаков препинания. Турецкие символы не будут преобразованы. Продолжить?</string>
+    <string name="ui_0091" formatted="false">Удалить этот блок?</string>
+    <string name="ui_0092" formatted="false">Это приложение для заметок может хранить текст, списки, таблицы, рисунки, диаграммы и блоки сравнения в одной заметке.</string>
+    <string name="ui_0093" formatted="false">Голубой</string>
+    <string name="ui_0094" formatted="false">После конца предложения отсутствует пробел.</string>
+    <string name="ui_0095" formatted="false">Тетрадь</string>
+    <string name="ui_0096" formatted="false">Название тетради</string>
+    <string name="ui_0097" formatted="false">Нет тетрадей</string>
+    <string name="ui_0098" formatted="false">Переместить в тетрадь</string>
+    <string name="ui_0099" formatted="false">Удалить тетрадь</string>
+    <string name="ui_0100" formatted="false">Переименовать тетрадь</string>
+    <string name="ui_0101" formatted="false">Тетради</string>
+    <string name="ui_0102" formatted="false">Тетради и заметки</string>
+    <string name="ui_0103" formatted="false">Ваши тетради</string>
+    <string name="ui_0104" formatted="false">Неподдерживаемый блок: </string>
+    <string name="ui_0105" formatted="false">Значения (через запятую, числа):</string>
+    <string name="ui_0106" formatted="false">Язык</string>
+    <string name="ui_0107" formatted="false">Язык изменён</string>
+    <string name="ui_0108" formatted="false">Выберите язык</string>
+    <string name="ui_0109" formatted="false">Язык: </string>
+    <string name="ui_0110" formatted="false">Другое</string>
+    <string name="ui_0111" formatted="false">Другие типы контента</string>
+    <string name="ui_0112" formatted="false">Не удалось открыть файл</string>
+    <string name="ui_0113" formatted="false">Четыре раза вверх... Скрытая сортировка открыта!</string>
+    <string name="ui_0114" formatted="false">Редактировать</string>
+    <string name="ui_0115" formatted="false">Режим редактирования</string>
+    <string name="ui_0116" formatted="false">Перейти в режим редактирования</string>
+    <string name="ui_0117" formatted="false">Экспорт</string>
+    <string name="ui_0118" formatted="false">Экспорт...</string>
+    <string name="ui_0119" formatted="false">Английский</string>
+    <string name="ui_0120" formatted="false">Испанский</string>
+    <string name="ui_0121" formatted="false">Редактировать теги</string>
+    <string name="ui_0122" formatted="false">Теги</string>
+    <string name="ui_0123" formatted="false">Теги (через запятую):</string>
+    <string name="ui_0124" formatted="false">Теги (через запятую)</string>
+    <string name="ui_0125" formatted="false">Теги: </string>
+    <string name="ui_0126" formatted="false">Да</string>
+    <string name="ui_0127" formatted="false">Избранное</string>
+    <string name="ui_0128" formatted="false">Избранное-</string>
+    <string name="ui_0129" formatted="false">Избранное</string>
+    <string name="ui_0130" formatted="false">Изменить избранное</string>
+    <string name="ui_0131" formatted="false">Цена</string>
+    <string name="ui_0132" formatted="false">Фото/видео</string>
+    <string name="ui_0133" formatted="false">Фото добавлено</string>
+    <string name="ui_0134" formatted="false">Добавить фото или видео</string>
+    <string name="ui_0135" formatted="false">Чтобы добавить фото/видео, выберите \'+ Добавить контент\' → \'Фото/видео\'.</string>
+    <string name="ui_0136" formatted="false">Отменить</string>
+    <string name="ui_0137" formatted="false">Восстановить</string>
+    <string name="ui_0138" formatted="false">Не удалось создать временную папку</string>
+    <string name="ui_0139" formatted="false">Диаграмма</string>
+    <string name="ui_0140" formatted="false">Заголовок диаграммы</string>
+    <string name="ui_0141" formatted="false">Данные диаграммы</string>
+    <string name="ui_0142" formatted="false">Нет данных диаграммы</string>
+    <string name="ui_0143" formatted="false">Серый</string>
+    <string name="ui_0144" formatted="false">Изображение</string>
+    <string name="ui_0145" formatted="false">Подпись к изображению</string>
+    <string name="ui_0146" formatted="false">Изображение: </string>
+    <string name="ui_0147" formatted="false">Оформление</string>
+    <string name="ui_0148" formatted="false">Применить безопасные исправления</string>
+    <string name="ui_0149" formatted="false">Безопасные исправления орфографии применены</string>
+    <string name="ui_0150" formatted="false">HTML экспортирован</string>
+    <string name="ui_0151" formatted="false">О приложении</string>
+    <string name="ui_0152" formatted="false">Пока нет тетрадей. Создайте её через \'+ Тетрадь\'.</string>
+    <string name="ui_0153" formatted="false">Быстрый режим включён</string>
+    <string name="ui_0154" formatted="false">JSON экспортирован</string>
+    <string name="ui_0155" formatted="false">Импорт JSON</string>
+    <string name="ui_0156" formatted="false">Удалить навсегда</string>
+    <string name="ui_0157" formatted="false">Удалить навсегда</string>
+    <string name="ui_0158" formatted="false">Жирный</string>
+    <string name="ui_0159" formatted="false">Расширенный режим (дополнительные инструменты)</string>
+    <string name="ui_0160" formatted="false">Расширенный режим включён</string>
+    <string name="ui_0161" formatted="false">Сравнение</string>
+    <string name="ui_0162" formatted="false">Заголовок сравнения</string>
+    <string name="ui_0163" formatted="false">Сохранено</string>
+    <string name="ui_0164" formatted="false">Сохранено • Режим просмотра</string>
+    <string name="ui_0165" formatted="false">Сохранить</string>
+    <string name="ui_0166" formatted="false">Сохранить и просмотреть</string>
+    <string name="ui_0167" formatted="false">Сохранить и перейти в режим просмотра</string>
+    <string name="ui_0168" formatted="false">Сохранить рисунок</string>
+    <string name="ui_0169" formatted="false">Ошибка сохранения: заметка не записана на диск</string>
+    <string name="ui_0170" formatted="false">Личное</string>
+    <string name="ui_0171" formatted="false">Тёмная тема</string>
+    <string name="ui_0172" formatted="false">Большое путешествие небольшого приложения для заметок. 2026</string>
+    <string name="ui_0173" formatted="false">Красный</string>
+    <string name="ui_0174" formatted="false">Список, рисунок, диаграмма…</string>
+    <string name="ui_0175" formatted="false">MINE Note</string>
+    <string name="ui_0176" formatted="false">MINE Note back callback</string>
+    <string name="ui_0177" formatted="false">MINE Note v1.0.9-compat
+Karma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.
+Widget\'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.
+Depolama: </string>
+    <string name="ui_0178" formatted="false">Добро пожаловать в MINE Note</string>
+    <string name="ui_0179" formatted="false">MINE Note — Тетради</string>
+    <string name="ui_0180" formatted="false">MINE Note — Выбранные заметки</string>
+    <string name="ui_0181" formatted="false">Маркированный список</string>
+    <string name="ui_0182" formatted="false">Markdown экспортирован</string>
+    <string name="ui_0183" formatted="false">Синий</string>
+    <string name="ui_0184" formatted="false">Текст</string>
+    <string name="ui_0185" formatted="false">Фиолетовый</string>
+    <string name="ui_0186" formatted="false">Что вы хотите добавить?</string>
+    <string name="ui_0187" formatted="false">Перед знаком препинания есть пробел.</string>
+    <string name="ui_0188" formatted="false">Заголовок заметки</string>
+    <string name="ui_0189" formatted="false">Заметка не найдена</string>
+    <string name="ui_0190" formatted="false">Заметка не найдена. Создайте её через \'+ Заметка\'.</string>
+    <string name="ui_0191" formatted="false">Заметка восстановлена</string>
+    <string name="ui_0192" formatted="false">Заметка удалена навсегда</string>
+    <string name="ui_0193" formatted="false">Параметры заметки</string>
+    <string name="ui_0194" formatted="false">Заметка добавлена на виджет</string>
+    <string name="ui_0195" formatted="false">Заметка удалена с виджета</string>
+    <string name="ui_0196" formatted="false">Не удалось загрузить заметку</string>
+    <string name="ui_0197" formatted="false">Заметка перемещена в корзину</string>
+    <string name="ui_0198" formatted="false">Заметки</string>
+    <string name="ui_0199" formatted="false">Заметки хранятся локально на устройстве (JSON). Экспорт: JSON/Markdown/HTML/ZIP. Импорт: резервные копии JSON и ZIP (включая вложения). Смешанный контент (рисунки SVG, данные диаграмм, таблицы) сохраняется в JSON/ZIP. Markdown содержит сводки рисунков/диаграмм плюс JSON.</string>
+    <string name="ui_0200" formatted="false">Удалить заметку</string>
+    <string name="ui_0201" formatted="false">Переименовать заметку</string>
+    <string name="ui_0202" formatted="false">Нумерованный список</string>
+    <string name="ui_0203" formatted="false">Создать</string>
+    <string name="ui_0204" formatted="false">Средний</string>
+    <string name="ui_0205" formatted="false">Абзац</string>
+    <string name="ui_0206" formatted="false">Розовый</string>
+    <string name="ui_0207" formatted="false">Цвет</string>
+    <string name="ui_0208" formatted="false">Жёлтый</string>
+    <string name="ui_0209" formatted="false">Строка и столбец</string>
+    <string name="ui_0210" formatted="false">В конце строки есть лишние пробелы.</string>
+    <string name="ui_0211" formatted="false">Уровень: </string>
+    <string name="ui_0212" formatted="false">Заметки не выбраны</string>
+    <string name="ui_0213" formatted="false">Удалить</string>
+    <string name="ui_0214" formatted="false">Ластик</string>
+    <string name="ui_0215" formatted="false">Удалено: </string>
+    <string name="ui_0216" formatted="false">Система</string>
+    <string name="ui_0217" formatted="false">Чёрный</string>
+    <string name="ui_0218" formatted="false">Столбец</string>
+    <string name="ui_0219" formatted="false">Столбец 1</string>
+    <string name="ui_0220" formatted="false">Столбец 2</string>
+    <string name="ui_0221" formatted="false">Таблица</string>
+    <string name="ui_0222" formatted="false">OK</string>
+    <string name="ui_0223" formatted="false">Неизвестный формат JSON</string>
+    <string name="ui_0224" formatted="false">Неизвестный формат резервной копии</string>
+    <string name="ui_0225" formatted="false">Переместить</string>
+    <string name="ui_0226" formatted="false">Есть повторяющееся слово.</string>
+    <string name="ui_0227" formatted="false">Очистить</string>
+    <string name="ui_0228" formatted="false">Оранжевый</string>
+    <string name="ui_0229" formatted="false">Экспортировать все заметки как JSON</string>
+    <string name="ui_0230" formatted="false">Резервная копия всех заметок в ZIP (включая вложения)</string>
+    <string name="ui_0231" formatted="false">Тип:</string>
+    <string name="ui_0232" formatted="false">Тип: </string>
+    <string name="ui_0233" formatted="false">Турецкий</string>
+    <string name="ui_0234" formatted="false">Проверьте использование турецких символов (Türkiye, İstanbul).</string>
+    <string name="ui_0235" formatted="false">Применить</string>
+    <string name="ui_0236" formatted="false">Создайте тетрадь в приложении</string>
+    <string name="ui_0237" formatted="false">По умолчанию</string>
+    <string name="ui_0238" formatted="false">Данные и экспорт</string>
+    <string name="ui_0239" formatted="false">Видео</string>
+    <string name="ui_0240" formatted="false">Подпись к видео</string>
+    <string name="ui_0241" formatted="false">Не удалось открыть видео: </string>
+    <string name="ui_0242" formatted="false">Видео добавлено</string>
+    <string name="ui_0243" formatted="false">Видео не воспроизводится</string>
+    <string name="ui_0244" formatted="false">Видео: </string>
+    <string name="ui_0245" formatted="false">Добавьте пробел после запятой.</string>
+    <string name="ui_0246" formatted="false">Акцентный цвет</string>
+    <string name="ui_0247" formatted="false">Добавить/удалить виджет</string>
+    <string name="ui_0248" formatted="false">Задачи</string>
+    <string name="ui_0249" formatted="false">Начните вводить текст...</string>
+    <string name="ui_0250" formatted="false">Текст / заголовок</string>
+    <string name="ui_0251" formatted="false">Проверка орфографии</string>
+    <string name="ui_0252" formatted="false">Проверка орфографии (offline)</string>
+    <string name="ui_0253" formatted="false">Проверка орфографии: текст пуст.</string>
+    <string name="ui_0254" formatted="false">Проверка орфографии: ошибок не найдено</string>
+    <string name="ui_0255" formatted="false">Проверка орфографии: ошибок не найдено (базовая offline-проверка).</string>
+    <string name="ui_0256" formatted="false">Орфографические предложения:
+</string>
+    <string name="ui_0257" formatted="false">Новый</string>
+    <string name="ui_0258" formatted="false">Новая тетрадь</string>
+    <string name="ui_0259" formatted="false">Новая заметка</string>
+    <string name="ui_0260" formatted="false">Переименовать</string>
+    <string name="ui_0261" formatted="false">Зелёный</string>
+    <string name="ui_0262" formatted="false">ZIP (JSON+вложения)</string>
+    <string name="ui_0263" formatted="false">Не удалось открыть ZIP</string>
+    <string name="ui_0264" formatted="false">ZIP экспортирован</string>
+    <string name="ui_0265" formatted="false">Резервный JSON не найден в ZIP</string>
+    <string name="ui_0266" formatted="false">Резервная копия ZIP экспортирована</string>
+    <string name="ui_0267" formatted="false">Импорт резервной копии ZIP</string>
+    <string name="ui_0268" formatted="false">[ 	]+([,.!?;:])</string>
+    <string name="ui_0269" formatted="false">[ 	]+(\r?\n)</string>
+    <string name="ui_0270" formatted="false">[ \t]+([,.!?;:])</string>
+    <string name="ui_0271" formatted="false">[ \t]+(\r?\n)</string>
+    <string name="ui_0272" formatted="false">[.!?][A-Za-zÇĞİÖŞÜçğıöşü]</string>
+    <string name="ui_0273" formatted="false">[Диаграмма] </string>
+    <string name="ui_0274" formatted="false">[Изображение] </string>
+    <string name="ui_0275" formatted="false">[Сравнение] </string>
+    <string name="ui_0276" formatted="false">[Таблица] </string>
+    <string name="ui_0277" formatted="false">[Видео] </string>
+    <string name="ui_0278" formatted="false">[^a-zA-Z0-9._ -]</string>
+    <string name="ui_0279" formatted="false">[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]
+
+```svg
+</string>
+    <string name="ui_0280" formatted="false">[Рисунок] </string>
+    <string name="ui_0281" formatted="false">\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0282" formatted="false">\b(birşey|birşeyler|hiçbirşey|herşey)\b</string>
+    <string name="ui_0283" formatted="false">\b(tesekkurler|tşk)\b</string>
+    <string name="ui_0284" formatted="false">] </string>
+    <string name="ui_0285" formatted="false">dd MMM yyyy HH:mm</string>
+    <string name="ui_0286" formatted="false">тег1, тег2</string>
+    <string name="ui_0287" formatted="false">| </string>
+    <string name="ui_0288" formatted="false">Рисунок</string>
+    <string name="ui_0289" formatted="false">Рисунок встраивается в заметку как SVG (переносимый).</string>
+    <string name="ui_0290" formatted="false">Рисунок сохранён</string>
+    <string name="ui_0291" formatted="false">Корзина</string>
+    <string name="ui_0292" formatted="false">Корзина</string>
+    <string name="ui_0293" formatted="false">Корзина (автоудаление через 5 дней)</string>
+    <string name="ui_0294" formatted="false">Очистить корзину</string>
+    <string name="ui_0295" formatted="false">Корзина пуста.</string>
+    <string name="ui_0296" formatted="false">Переместить в корзину</string>
+    <string name="ui_0297" formatted="false">Все заметки в корзине будут удалены навсегда. Это действие невозможно отменить.</string>
+    <string name="ui_0298" formatted="false">Применить предложения</string>
+    <string name="ui_0299" formatted="false">Свойство</string>
+    <string name="ui_0300" formatted="false">Есть три или более последовательных пробела.</string>
+    <string name="ui_0301" formatted="false">Вперёд</string>
+    <string name="ui_0302" formatted="false">Тонкий</string>
+    <string name="ui_0303" formatted="false">Отмена</string>
+    <string name="ui_0304" formatted="false">Режим просмотра</string>
+    <string name="ui_0305" formatted="false">Импорт</string>
+    <string name="ui_0306" formatted="false">Добавить контент</string>
+    <string name="ui_0307" formatted="false">Операция не удалась: </string>
+    <string name="ui_0308" formatted="false">Русский</string>
+    <string name="ui_0309" formatted="false">• </string>
+    <string name="ui_0310" formatted="false">• ...и </string>
+    <string name="ui_0311" formatted="false">★ </string>
+    <string name="ui_0312" formatted="false">☐ </string>
+    <string name="ui_0313" formatted="false">☑ </string>
+    <string name="ui_0314" formatted="false">✎ Редактировать</string>
+    <string name="ui_0315" formatted="false">✓ Готово</string>
+    <string name="ui_0316" formatted="false">🎉 Скрытый режим MINE Note!</string>
+    <string name="ui_0317" formatted="false">💜 MINE Note</string>
+    <string name="ui_0318" formatted="false">🚀 Быстрый режим заметок!</string>
+</resources>

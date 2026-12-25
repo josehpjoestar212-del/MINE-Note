@@ -34,39 +34,39 @@ public final class SpellCheck {
 
     public static boolean hasIssue(String text) {
         if (text == null || text.trim().isEmpty()) return false;
-        return !summarize(text).startsWith("Yazım denetimi: sorun bulunamadı");
+        return !summarize(text).startsWith(I18n.t("Yazım denetimi: sorun bulunamadı"));
     }
 
     public static String summarize(String text) {
         List<String> issues = new ArrayList<String>();
-        if (text == null || text.trim().isEmpty()) return "Yazım denetimi: metin boş.";
+        if (text == null || text.trim().isEmpty()) return I18n.t("Yazım denetimi: metin boş.");
         String masked = maskProtected(text, new ArrayList<String>());
 
-        if (Pattern.compile(" {3,}").matcher(masked).find()) issues.add("Üç veya daha fazla ardışık boşluk var.");
-        if (Pattern.compile("[ \t]+(\\r?\\n)").matcher(masked).find()) issues.add("Satır sonunda gereksiz boşluk var.");
-        if (Pattern.compile("[ \t]+([,.!?;:])").matcher(masked).find()) issues.add("Noktalama işaretinden önce boşluk var.");
-        if (Pattern.compile("[.!?][A-Za-zÇĞİÖŞÜçğıöşü]").matcher(masked).find()) issues.add("Cümle sonundan sonraki kelimede boşluk eksik.");
-        if (Pattern.compile("\\b(birşey|birşeyler|hiçbirşey|herşey)\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
-            issues.add("'bir şey' / 'hiçbir şey' / 'her şey' ayrı yazılmalı.");
+        if (Pattern.compile(I18n.t(" {3,}")).matcher(masked).find()) issues.add(I18n.t("Üç veya daha fazla ardışık boşluk var."));
+        if (Pattern.compile(I18n.t("[ \t]+(\\r?\\n)")).matcher(masked).find()) issues.add(I18n.t("Satır sonunda gereksiz boşluk var."));
+        if (Pattern.compile(I18n.t("[ \t]+([,.!?;:])")).matcher(masked).find()) issues.add(I18n.t("Noktalama işaretinden önce boşluk var."));
+        if (Pattern.compile(I18n.t("[.!?][A-Za-zÇĞİÖŞÜçğıöşü]")).matcher(masked).find()) issues.add(I18n.t("Cümle sonundan sonraki kelimede boşluk eksik."));
+        if (Pattern.compile(I18n.t("\\b(birşey|birşeyler|hiçbirşey|herşey)\\b"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
+            issues.add(I18n.t("'bir şey' / 'hiçbir şey' / 'her şey' ayrı yazılmalı."));
         }
-        if (Pattern.compile("\\b(tesekkurler|tşk)\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
-            issues.add("'teşekkürler' veya 'teşekkür ederim' yazımını kullanın.");
+        if (Pattern.compile(I18n.t("\\b(tesekkurler|tşk)\\b"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
+            issues.add(I18n.t("'teşekkürler' veya 'teşekkür ederim' yazımını kullanın."));
         }
         if (Pattern.compile("\\b(Turkiye|Istanbul)\\b").matcher(masked).find()) {
-            issues.add("Türkçe karakter kullanımını kontrol edin (Türkiye, İstanbul).");
+            issues.add(I18n.t("Türkçe karakter kullanımını kontrol edin (Türkiye, İstanbul)."));
         }
-        if (Pattern.compile("\\b([\\p{L}\\p{N}_]+)[ \\t]+\\1\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
-            issues.add("Tekrar eden kelime var.");
+        if (Pattern.compile(I18n.t("\\b([\\p{L}\\p{N}_]+)[ \\t]+\\1\\b"), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(masked).find()) {
+            issues.add(I18n.t("Tekrar eden kelime var."));
         }
         if (Pattern.compile(",[^\\s0-9\\u0000]").matcher(masked).find()) {
-            issues.add("Virgül sonrası boşluk ekleyin.");
+            issues.add(I18n.t("Virgül sonrası boşluk ekleyin."));
         }
 
-        if (issues.isEmpty()) return "Yazım denetimi: sorun bulunamadı (çevrimdışı temel kontrol).";
-        StringBuilder sb = new StringBuilder("Yazım önerileri:\n");
+        if (issues.isEmpty()) return I18n.t("Yazım denetimi: sorun bulunamadı (çevrimdışı temel kontrol).");
+        StringBuilder sb = new StringBuilder(I18n.t("Yazım önerileri:\n"));
         int n = Math.min(5, issues.size());
-        for (int i = 0; i < n; i++) sb.append("• ").append(issues.get(i)).append("\n");
-        if (issues.size() > n) sb.append("• ...ve ").append(issues.size() - n).append(" öneri daha.");
+        for (int i = 0; i < n; i++) sb.append(I18n.t("• ")).append(issues.get(i)).append("\n");
+        if (issues.size() > n) sb.append(I18n.t("• ...ve ")).append(issues.size() - n).append(I18n.t(" öneri daha."));
         return sb.toString().trim();
     }
 
@@ -75,12 +75,12 @@ public final class SpellCheck {
         List<String> tokens = new ArrayList<String>();
         String s = maskProtected(text, tokens);
         // Satır sonlarını koru: yalnızca satır içi yatay boşlukları düzenle
-        s = s.replaceAll("[ \\t]+(\\r?\\n)", "$1");
-        s = s.replaceAll(" {3,}", " ");
-        s = s.replaceAll("[ \\t]+([,.!?;:])", "$1");
-        s = s.replaceAll("([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])", "$1 $2");
-        s = s.replaceAll("(?iu)\\b([\\p{L}\\p{N}_]+)[ \\t]+\\1\\b", "$1");
-        s = s.replaceAll("(?<![0-9]),([^\\s0-9\\u0000])", ", $1");
+        s = s.replaceAll(I18n.t("[ \\t]+(\\r?\\n)"), "$1");
+        s = s.replaceAll(I18n.t(" {3,}"), I18n.t(" "));
+        s = s.replaceAll(I18n.t("[ \\t]+([,.!?;:])"), "$1");
+        s = s.replaceAll(I18n.t("([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])"), I18n.t("$1 $2"));
+        s = s.replaceAll(I18n.t("(?iu)\\b([\\p{L}\\p{N}_]+)[ \\t]+\\1\\b"), "$1");
+        s = s.replaceAll("(?<![0-9]),([^\\s0-9\\u0000])", I18n.t(", $1"));
         return unmaskProtected(s, tokens);
     }
 }

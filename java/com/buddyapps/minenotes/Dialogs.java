@@ -30,7 +30,7 @@ public final class Dialogs {
 
     public static AlertDialog confirm(
             Context context, CharSequence title, CharSequence message, Runnable onYes) {
-        return confirm(context, title, message, "Evet", "İptal", onYes, null);
+        return confirm(context, title, message, I18n.t("Evet"), I18n.t("İptal"), onYes, null);
     }
 
     public static AlertDialog confirm(
@@ -58,7 +58,7 @@ public final class Dialogs {
         if (message != null) {
             b.setMessage(message);
         }
-        b.setPositiveButton(yesLabel != null ? yesLabel : "Evet", new DialogInterface.OnClickListener() {
+        b.setPositiveButton(yesLabel != null ? yesLabel : I18n.t("Evet"), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (onYes != null) {
@@ -66,7 +66,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton(noLabel != null ? noLabel : "İptal", new DialogInterface.OnClickListener() {
+        b.setNegativeButton(noLabel != null ? noLabel : I18n.t("İptal"), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (onNo != null) {
@@ -115,7 +115,7 @@ public final class Dialogs {
             b.setTitle(title);
         }
         b.setView(wrapper);
-        b.setPositiveButton("Tamam", new DialogInterface.OnClickListener() {
+        b.setPositiveButton(I18n.t("Tamam"), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
                 if (callback != null) {
@@ -123,7 +123,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(I18n.t("İptal"), null);
         AlertDialog dialog = b.create();
         dialog.show();
         input.requestFocus();
@@ -145,7 +145,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(I18n.t("İptal"), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;
@@ -166,7 +166,7 @@ public final class Dialogs {
                 }
             }
         });
-        b.setNegativeButton("İptal", null);
+        b.setNegativeButton(I18n.t("İptal"), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;
@@ -192,7 +192,7 @@ public final class Dialogs {
         if (message != null) {
             b.setMessage(message);
         }
-        b.setPositiveButton("Tamam", null);
+        b.setPositiveButton(I18n.t("Tamam"), null);
         AlertDialog dialog = b.create();
         dialog.show();
         return dialog;

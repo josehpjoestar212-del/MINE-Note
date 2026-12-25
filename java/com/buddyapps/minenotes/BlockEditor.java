@@ -40,13 +40,13 @@ public class BlockEditor {
             else if ("quote".equals(type)) { b.data.put("text",""); }
             else if ("table".equals(type)) {
                 b.data.put("rows", new JSONArray()
-                    .put(new JSONArray().put("Sütun 1").put("Sütun 2"))
+                    .put(new JSONArray().put(I18n.t("Sütun 1")).put(I18n.t("Sütun 2")))
                     .put(new JSONArray().put("").put("")));
             }
             else if ("image".equals(type)) { b.data.put("name",""); b.data.put("caption",""); b.data.put("kind","image"); b.data.put("width", -1); }
             else if ("drawing".equals(type)) { b.data.put("svg",""); b.data.put("width",800); b.data.put("height",500); }
-            else if ("chart".equals(type)) { b.data.put("chartType","bar"); b.data.put("title","Grafik"); b.data.put("labels", new JSONArray().put("A").put("B").put("C")); b.data.put("values", new JSONArray().put(3).put(5).put(2)); }
-            else if ("comparison".equals(type)) { b.data.put("title","Karşılaştırma"); b.data.put("columns", new JSONArray().put("Özellik").put("A").put("B")); b.data.put("rows", new JSONArray().put(new JSONArray().put("Fiyat").put("").put(""))); }
+            else if ("chart".equals(type)) { b.data.put("chartType","bar"); b.data.put("title",I18n.t("Grafik")); b.data.put("labels", new JSONArray().put("A").put("B").put("C")); b.data.put("values", new JSONArray().put(3).put(5).put(2)); }
+            else if ("comparison".equals(type)) { b.data.put("title",I18n.t("Karşılaştırma")); b.data.put("columns", new JSONArray().put(I18n.t("Özellik")).put("A").put("B")); b.data.put("rows", new JSONArray().put(new JSONArray().put(I18n.t("Fiyat")).put("").put(""))); }
             else if ("link".equals(type)) { b.data.put("title",""); b.data.put("url","https://"); }
             else if ("divider".equals(type)) { }
         } catch (Exception ignored) {}
@@ -54,7 +54,7 @@ public class BlockEditor {
     }
 
     private static final String[] BLOCK_COLOR_LABELS = {
-        "Varsayılan", "Beyaz", "Pembe", "Turuncu", "Sarı", "Yeşil", "Camgöbeği", "Mavi", "Mor", "Gri"
+        I18n.t("Varsayılan"), I18n.t("Beyaz"), I18n.t("Pembe"), I18n.t("Turuncu"), I18n.t("Sarı"), I18n.t("Yeşil"), I18n.t("Camgöbeği"), I18n.t("Mavi"), I18n.t("Mor"), I18n.t("Gri")
     };
     private static final String[] BLOCK_COLOR_HEX = {
         "", "#FFFFFFFF", "#FFFFD8E4", "#FFFFE0B2", "#FFFFF7CC", "#FFD7F0D8",
@@ -99,15 +99,15 @@ public class BlockEditor {
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
             TextView typeLabel = new TextView(ctx);
-            typeLabel.setText("video".equals(block.data.optString("kind", "")) ? "Video" : typeName(block.type));
+            typeLabel.setText("video".equals(block.data.optString("kind", "")) ? I18n.t("Video") : typeName(block.type));
             typeLabel.setTextSize(11);
             typeLabel.setTextColor(0xFF6750A4);
             typeLabel.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             header.addView(typeLabel);
             header.addView(smallBtn(ctx, "↑", onMoveUp));
             header.addView(smallBtn(ctx, "↓", onMoveDown));
-            header.addView(smallBtn(ctx, "Renk", new Runnable(){ public void run(){ showBlockColorPicker(ctx, block, onChange, onRebuild); }}));
-            header.addView(smallBtn(ctx, "Sil", onDelete));
+            header.addView(smallBtn(ctx, I18n.t("Renk"), new Runnable(){ public void run(){ showBlockColorPicker(ctx, block, onChange, onRebuild); }}));
+            header.addView(smallBtn(ctx, I18n.t("Sil"), onDelete));
             card.addView(header);
         }
 
@@ -141,7 +141,7 @@ public class BlockEditor {
             d.setLayoutParams(lp); d.setBackgroundColor(0xFFCAC4D0);
             content = d;
         } else {
-            TextView tv = new TextView(ctx); tv.setText("Desteklenmeyen blok: " + block.type); content = tv;
+            TextView tv = new TextView(ctx); tv.setText(I18n.t("Desteklenmeyen blok: ") + block.type); content = tv;
         }
         card.addView(content);
 
@@ -164,8 +164,8 @@ public class BlockEditor {
             if (BLOCK_COLOR_HEX[i].equalsIgnoreCase(block.color == null ? "" : block.color.trim())) { current = i; break; }
         }
         new AlertDialog.Builder(ctx)
-            .setTitle("Blok rengi")
-            .setSingleChoiceItems(BLOCK_COLOR_LABELS, current, new android.content.DialogInterface.OnClickListener(){
+            .setTitle(I18n.t("Blok rengi"))
+            .setSingleChoiceItems(new String[]{I18n.t("Varsayılan"), I18n.t("Beyaz"), I18n.t("Pembe"), I18n.t("Turuncu"), I18n.t("Sarı"), I18n.t("Yeşil"), I18n.t("Camgöbeği"), I18n.t("Mavi"), I18n.t("Mor"), I18n.t("Gri")}, current, new android.content.DialogInterface.OnClickListener(){
                 public void onClick(android.content.DialogInterface d, int which) {
                     block.color = BLOCK_COLOR_HEX[which];
                     if (onChange != null) onChange.run();
@@ -173,7 +173,7 @@ public class BlockEditor {
                     d.dismiss();
                 }
             })
-            .setNegativeButton("İptal", null)
+            .setNegativeButton(I18n.t("İptal"), null)
             .show();
     }
 
@@ -205,18 +205,18 @@ public class BlockEditor {
         }
         if ("bullets".equals(type) || "numbered".equals(type) || "todo".equals(type)) {
             JSONArray arr = block.data.optJSONArray("items");
-            if (arr == null || arr.length() == 0) return readOnlyText(ctx, "(boş liste)", muted);
+            if (arr == null || arr.length() == 0) return readOnlyText(ctx, I18n.t("(boş liste)"), muted);
             for (int i = 0; i < arr.length(); i++) {
                 String text;
                 if ("todo".equals(type)) {
                     JSONObject it = arr.optJSONObject(i);
                     boolean checked = it != null && it.optBoolean("checked", false);
-                    text = (checked ? "☑ " : "☐ ") + (it == null ? "" : it.optString("text", ""));
+                    text = (checked ? I18n.t("☑ ") : I18n.t("☐ ")) + (it == null ? "" : it.optString("text", ""));
                     TextView tv = readOnlyText(ctx, text, fg);
                     if (checked) tv.setTextColor(muted);
                     box.addView(tv);
                 } else {
-                    text = ("numbered".equals(type) ? (i + 1) + ". " : "• ") + arr.optString(i, "");
+                    text = ("numbered".equals(type) ? (i + 1) + I18n.t(". ") : I18n.t("• ")) + arr.optString(i, "");
                     box.addView(readOnlyText(ctx, text, fg));
                 }
             }
@@ -224,7 +224,7 @@ public class BlockEditor {
         }
         if ("table".equals(type)) {
             JSONArray rows = block.data.optJSONArray("rows");
-            if (rows == null || rows.length() == 0) return readOnlyText(ctx, "(boş tablo)", muted);
+            if (rows == null || rows.length() == 0) return readOnlyText(ctx, I18n.t("(boş tablo)"), muted);
             for (int r = 0; r < rows.length(); r++) {
                 JSONArray row = rows.optJSONArray(r);
                 if (row == null) continue;
@@ -267,7 +267,7 @@ public class BlockEditor {
                     drawn = true;
                 }
             }
-            if (!drawn) box.addView(readOnlyText(ctx, "(görsel yok)", muted));
+            if (!drawn) box.addView(readOnlyText(ctx, I18n.t("(görsel yok)"), muted));
             String cap = block.data.optString("caption", "");
             if (!cap.isEmpty()) box.addView(readOnlyText(ctx, cap, muted));
             return box;
@@ -280,7 +280,7 @@ public class BlockEditor {
                 dv.loadFromSvg(svg);
                 box.addView(dv);
             } else {
-                box.addView(readOnlyText(ctx, "(çizim yok)", muted));
+                box.addView(readOnlyText(ctx, I18n.t("(çizim yok)"), muted));
             }
             return box;
         }
@@ -322,7 +322,7 @@ public class BlockEditor {
         if (arr == null) return "";
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < arr.length(); i++) {
-            if (i > 0) sb.append("  |  ");
+            if (i > 0) sb.append(I18n.t("  |  "));
             sb.append(String.valueOf(arr.opt(i)));
         }
         return sb.toString();
@@ -449,7 +449,7 @@ public class BlockEditor {
     private static View renderTextBlock(Context ctx, final Models.Block block, final Runnable onChange) {
         final EditText et = new EditText(ctx);
         et.setText(block.data.optString("text",""));
-        et.setHint("heading".equals(block.type) ? "Başlık..." : "quote".equals(block.type) ? "Alıntı..." : "Yazmaya başlayın...");
+        et.setHint("heading".equals(block.type) ? I18n.t("Başlık...") : "quote".equals(block.type) ? I18n.t("Alıntı...") : I18n.t("Yazmaya başlayın..."));
         // Daha geniş yazım alanı: metin/paragraf için büyük, rahat dokunma hedefi.
         int minLines = "heading".equals(block.type) ? 2 : ("quote".equals(block.type) ? 3 : 6);
         et.setMinLines(minLines);
@@ -466,7 +466,7 @@ public class BlockEditor {
         if ("heading".equals(block.type)) {
             LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
             LinearLayout row = new LinearLayout(ctx); row.setOrientation(LinearLayout.HORIZONTAL);
-            TextView lbl = new TextView(ctx); lbl.setText("Seviye: "); lbl.setTextSize(12); lbl.setTextColor(textFg); row.addView(lbl);
+            TextView lbl = new TextView(ctx); lbl.setText(I18n.t("Seviye: ")); lbl.setTextSize(12); lbl.setTextColor(textFg); row.addView(lbl);
             final TextView lv = new TextView(ctx); lv.setText(String.valueOf(block.data.optInt("level",2))); lv.setTextColor(textFg); lv.setPadding(dp(ctx,8),0,dp(ctx,8),0); row.addView(lv);
             row.addView(smallBtn(ctx, "H1", new Runnable(){ public void run(){ try{block.data.put("level",1);}catch(Exception e){} et.setTextSize(24); lv.setText("1"); if(onChange!=null) onChange.run(); }}));
             row.addView(smallBtn(ctx, "H2", new Runnable(){ public void run(){ try{block.data.put("level",2);}catch(Exception e){} et.setTextSize(20); lv.setText("2"); if(onChange!=null) onChange.run(); }}));
@@ -483,7 +483,7 @@ public class BlockEditor {
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = new Runnable(){ public void run(){ renderListItems(ctx, block, itemsBox, onChange, todo, rebuild[0]); if(onChange!=null) onChange.run(); }};
         renderListItems(ctx, block, itemsBox, onChange, todo, rebuild[0]);
-        Button add = smallBtn(ctx, "+ Öğe", new Runnable(){ public void run(){
+        Button add = smallBtn(ctx, I18n.t("+ Öğe"), new Runnable(){ public void run(){
             try {
                 JSONArray arr = block.data.optJSONArray("items"); if (arr==null){arr=new JSONArray(); block.data.put("items",arr);} 
                 if (todo) arr.put(new JSONObject().put("text","").put("checked",false)); else arr.put("");
@@ -510,7 +510,7 @@ public class BlockEditor {
                 cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener(){ public void onCheckedChanged(CompoundButton b, boolean isChecked){ try{ items.optJSONObject(idx).put("checked", isChecked);}catch(Exception e){} if(onChange!=null) onChange.run(); }});
                 row.addView(cb);
             } else {
-                TextView bullet = new TextView(ctx); bullet.setText("numbered".equals(block.type) ? ((i+1)+". ") : "• ");
+                TextView bullet = new TextView(ctx); bullet.setText("numbered".equals(block.type) ? ((i+1)+I18n.t(". ")) : I18n.t("• "));
                 bullet.setTextColor(textFg);
                 row.addView(bullet);
             }
@@ -537,9 +537,9 @@ public class BlockEditor {
         rebuild[0] = new Runnable(){ public void run(){ table.removeAllViews(); buildTableRows(ctx, block, table, onChange, rebuild[0]); if(onChange!=null) onChange.run(); }};
         buildTableRows(ctx, block, table, onChange, rebuild[0]);
         LinearLayout actions = new LinearLayout(ctx); actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(smallBtn(ctx, "+ Satır", new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows==null) return; int cols = rows.optJSONArray(0)!=null?rows.optJSONArray(0).length():2; JSONArray r=new JSONArray(); for(int i=0;i<cols;i++) r.put(""); rows.put(r); rebuild[0].run(); }catch(Exception e){} }}));
-        actions.addView(smallBtn(ctx, "+ Sütun", new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows==null) return; for(int i=0;i<rows.length();i++){ JSONArray r=rows.optJSONArray(i); if(r==null){r=new JSONArray(); rows.put(i,r);} r.put(i==0?"Sütun":""); } rebuild[0].run(); }catch(Exception e){} }}));
-        actions.addView(smallBtn(ctx, "- Satır", new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows!=null && rows.length()>1){ JSONArray n=new JSONArray(); for(int i=0;i<rows.length()-1;i++) n.put(rows.opt(i)); block.data.put("rows",n); rebuild[0].run(); } }catch(Exception e){} }}));
+        actions.addView(smallBtn(ctx, I18n.t("+ Satır"), new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows==null) return; int cols = rows.optJSONArray(0)!=null?rows.optJSONArray(0).length():2; JSONArray r=new JSONArray(); for(int i=0;i<cols;i++) r.put(""); rows.put(r); rebuild[0].run(); }catch(Exception e){} }}));
+        actions.addView(smallBtn(ctx, I18n.t("+ Sütun"), new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows==null) return; for(int i=0;i<rows.length();i++){ JSONArray r=rows.optJSONArray(i); if(r==null){r=new JSONArray(); rows.put(i,r);} r.put(i==0?I18n.t("Sütun"):""); } rebuild[0].run(); }catch(Exception e){} }}));
+        actions.addView(smallBtn(ctx, I18n.t("- Satır"), new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); if(rows!=null && rows.length()>1){ JSONArray n=new JSONArray(); for(int i=0;i<rows.length()-1;i++) n.put(rows.opt(i)); block.data.put("rows",n); rebuild[0].run(); } }catch(Exception e){} }}));
         box.addView(actions);
         return box;
     }
@@ -583,12 +583,12 @@ public class BlockEditor {
             iv.setBackgroundColor(INK_BG);
         }
         box.addView(iv);
-        final EditText caption = new EditText(ctx); caption.setHint("Görsel açıklaması");
+        final EditText caption = new EditText(ctx); caption.setHint(I18n.t("Görsel açıklaması"));
         caption.setText(block.data.optString("caption","")); caption.setTextSize(13);
         paintField(ctx, caption, blockSurface(block), blockTextColor(ctx, block));
         caption.addTextChangedListener(simpleWatcher(new VoidFn(){ public void run(){ try{ block.data.put("caption", caption.getText().toString()); }catch(Exception e){} if(onChange!=null) onChange.run(); }}));
         box.addView(caption);
-        TextView hint = new TextView(ctx); hint.setText("Fotoğraf/video eklemek için '+ İçerik ekle' → 'Foto/video' seçeneğini kullanın.");
+        TextView hint = new TextView(ctx); hint.setText(I18n.t("Fotoğraf/video eklemek için '+ İçerik ekle' → 'Foto/video' seçeneğini kullanın."));
         hint.setTextSize(11); hint.setTextColor(0xFFBDBDBD);
         box.addView(hint);
         return box;
@@ -605,12 +605,12 @@ public class BlockEditor {
         int muted = Ui.isDark(ctx) ? 0xFFCAC4D0 : 0xFF49454F;
         String name = block.data.optString("name", "");
         if (name.isEmpty() || store == null) {
-            box.addView(readOnlyText(ctx, "(video yok)", muted));
+            box.addView(readOnlyText(ctx, I18n.t("(video yok)"), muted));
             return box;
         }
         final File f = store.attachmentFile(name);
         if (!f.exists()) {
-            box.addView(readOnlyText(ctx, "(video dosyası bulunamadı)", muted));
+            box.addView(readOnlyText(ctx, I18n.t("(video dosyası bulunamadı)"), muted));
             return box;
         }
         VideoView vv = new VideoView(ctx);
@@ -622,12 +622,12 @@ public class BlockEditor {
             mc.setAnchorView(vv);
             vv.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 @Override public boolean onError(MediaPlayer mp, int what, int extra) {
-                    Toast.makeText(ctx, "Video oynatılamadı", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, I18n.t("Video oynatılamadı"), Toast.LENGTH_SHORT).show();
                     return true;
                 }
             });
         } catch (Exception e) {
-            box.addView(readOnlyText(ctx, "Video açılamadı: " + e.getMessage(), muted));
+            box.addView(readOnlyText(ctx, I18n.t("Video açılamadı: ") + e.getMessage(), muted));
         }
         box.addView(vv);
         String cap = block.data.optString("caption", "");
@@ -635,7 +635,7 @@ public class BlockEditor {
             if (!cap.isEmpty()) box.addView(readOnlyText(ctx, cap, muted));
         } else {
             final EditText caption = new EditText(ctx);
-            caption.setHint("Video açıklaması");
+            caption.setHint(I18n.t("Video açıklaması"));
             caption.setText(cap);
             caption.setTextSize(13);
             paintField(ctx, caption, blockSurface(block), blockTextColor(ctx, block));
@@ -659,22 +659,22 @@ public class BlockEditor {
         box.addView(dv);
 
         LinearLayout tools = new LinearLayout(ctx); tools.setOrientation(LinearLayout.HORIZONTAL);
-        tools.addView(colorBtn(ctx, "Siyah", 0xFF000000, dv));
-        tools.addView(colorBtn(ctx, "Kırmızı", 0xFFD32F2F, dv));
-        tools.addView(colorBtn(ctx, "Mavi", 0xFF1976D2, dv));
-        tools.addView(colorBtn(ctx, "Yeşil", 0xFF388E3C, dv));
+        tools.addView(colorBtn(ctx, I18n.t("Siyah"), 0xFF000000, dv));
+        tools.addView(colorBtn(ctx, I18n.t("Kırmızı"), 0xFFD32F2F, dv));
+        tools.addView(colorBtn(ctx, I18n.t("Mavi"), 0xFF1976D2, dv));
+        tools.addView(colorBtn(ctx, I18n.t("Yeşil"), 0xFF388E3C, dv));
         box.addView(tools);
         LinearLayout tools2 = new LinearLayout(ctx); tools2.setOrientation(LinearLayout.HORIZONTAL);
-        tools2.addView(smallBtn(ctx, "İnce", new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,2)); }}));
-        tools2.addView(smallBtn(ctx, "Orta", new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,5)); }}));
-        tools2.addView(smallBtn(ctx, "Kalın", new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,10)); }}));
-        tools2.addView(smallBtn(ctx, "Silgi", new Runnable(){ public void run(){ dv.setEraser(true); dv.setStrokeWidthPx(dp(ctx,14)); }}));
+        tools2.addView(smallBtn(ctx, I18n.t("İnce"), new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,2)); }}));
+        tools2.addView(smallBtn(ctx, I18n.t("Orta"), new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,5)); }}));
+        tools2.addView(smallBtn(ctx, I18n.t("Kalın"), new Runnable(){ public void run(){ dv.setEraser(false); dv.setStrokeWidthPx(dp(ctx,10)); }}));
+        tools2.addView(smallBtn(ctx, I18n.t("Silgi"), new Runnable(){ public void run(){ dv.setEraser(true); dv.setStrokeWidthPx(dp(ctx,14)); }}));
         box.addView(tools2);
         LinearLayout tools3 = new LinearLayout(ctx); tools3.setOrientation(LinearLayout.HORIZONTAL);
-        tools3.addView(smallBtn(ctx, "Geri al", new Runnable(){ public void run(){ dv.undo(); saveDrawing(block,dv,onChange); }}));
-        tools3.addView(smallBtn(ctx, "İleri al", new Runnable(){ public void run(){ dv.redo(); saveDrawing(block,dv,onChange); }}));
-        tools3.addView(smallBtn(ctx, "Temizle", new Runnable(){ public void run(){ dv.clearAll(); saveDrawing(block,dv,onChange); }}));
-        tools3.addView(smallBtn(ctx, "Kaydet çizim", new Runnable(){ public void run(){ saveDrawing(block,dv,onChange); Toast.makeText(ctx,"Çizim kaydedildi",Toast.LENGTH_SHORT).show(); }}));
+        tools3.addView(smallBtn(ctx, I18n.t("Geri al"), new Runnable(){ public void run(){ dv.undo(); saveDrawing(block,dv,onChange); }}));
+        tools3.addView(smallBtn(ctx, I18n.t("İleri al"), new Runnable(){ public void run(){ dv.redo(); saveDrawing(block,dv,onChange); }}));
+        tools3.addView(smallBtn(ctx, I18n.t("Temizle"), new Runnable(){ public void run(){ dv.clearAll(); saveDrawing(block,dv,onChange); }}));
+        tools3.addView(smallBtn(ctx, I18n.t("Kaydet çizim"), new Runnable(){ public void run(){ saveDrawing(block,dv,onChange); Toast.makeText(ctx,I18n.t("Çizim kaydedildi"),Toast.LENGTH_SHORT).show(); }}));
         box.addView(tools3);
 
         dv.setOnTouchListener(new View.OnTouchListener(){ public boolean onTouch(View v, android.view.MotionEvent e){
@@ -683,7 +683,7 @@ public class BlockEditor {
             }
             return false; // let DrawingView handle
         }});
-        TextView hint = new TextView(ctx); hint.setText("Çizim SVG olarak nota gömülür (taşınabilir)."); hint.setTextSize(11); hint.setTextColor(0xFFBDBDBD); box.addView(hint);
+        TextView hint = new TextView(ctx); hint.setText(I18n.t("Çizim SVG olarak nota gömülür (taşınabilir).")); hint.setTextSize(11); hint.setTextColor(0xFFBDBDBD); box.addView(hint);
         return box;
     }
 
@@ -703,8 +703,8 @@ public class BlockEditor {
         cv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx,260)));
         box.addView(cv);
         LinearLayout actions = new LinearLayout(ctx); actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(smallBtn(ctx, "Düzenle", new Runnable(){ public void run(){ showChartEditor(ctx, block, cv, onChange); }}));
-        actions.addView(smallBtn(ctx, "Tür: " + block.data.optString("chartType","bar"), new Runnable(){ public void run(){
+        actions.addView(smallBtn(ctx, I18n.t("Düzenle"), new Runnable(){ public void run(){ showChartEditor(ctx, block, cv, onChange); }}));
+        actions.addView(smallBtn(ctx, I18n.t("Tür: ") + block.data.optString("chartType","bar"), new Runnable(){ public void run(){
             String cur = block.data.optString("chartType","bar");
             String next = "bar".equals(cur)?"line":"line".equals(cur)?"pie":"bar";
             try{ block.data.put("chartType", next); }catch(Exception e){}
@@ -718,12 +718,12 @@ public class BlockEditor {
     private static void showChartEditor(final Context ctx, final Models.Block block, final ChartView cv, final Runnable onChange) {
         ScrollView sv = new ScrollView(ctx);
         LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(ctx,16),dp(ctx,12),dp(ctx,16),dp(ctx,12));
-        final EditText title = new EditText(ctx); title.setHint("Grafik başlığı"); title.setText(block.data.optString("title",""));
+        final EditText title = new EditText(ctx); title.setHint(I18n.t("Grafik başlığı")); title.setText(block.data.optString("title",""));
         paintField(ctx, title, INK_BG, 0xFFF5F5F5); box.addView(title);
-        box.addView(label(ctx, "Etiketler (virgülle ayırın):"));
+        box.addView(label(ctx, I18n.t("Etiketler (virgülle ayırın):")));
         final EditText labels = new EditText(ctx); labels.setText(joinJsonArray(block.data.optJSONArray("labels")));
         paintField(ctx, labels, INK_BG, 0xFFF5F5F5); box.addView(labels);
-        box.addView(label(ctx, "Değerler (virgülle ayırın, sayı):"));
+        box.addView(label(ctx, I18n.t("Değerler (virgülle ayırın, sayı):")));
         final EditText values = new EditText(ctx); values.setText(joinJsonArray(block.data.optJSONArray("values"))); values.setInputType(InputType.TYPE_CLASS_TEXT);
         paintField(ctx, values, INK_BG, 0xFFF5F5F5); box.addView(values);
         final Spinner type = new Spinner(ctx);
@@ -733,9 +733,9 @@ public class BlockEditor {
         type.setAdapter(ad);
         String cur = block.data.optString("chartType","bar");
         int sel = 0; for(int i=0;i<types.length;i++) if(types[i].equals(cur)) sel=i; type.setSelection(sel);
-        box.addView(label(ctx,"Tür:")); box.addView(type);
+        box.addView(label(ctx,I18n.t("Tür:"))); box.addView(type);
         sv.addView(box);
-        new AlertDialog.Builder(ctx).setTitle("Grafik verisi").setView(sv).setPositiveButton("Kaydet", new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
+        new AlertDialog.Builder(ctx).setTitle(I18n.t("Grafik verisi")).setView(sv).setPositiveButton(I18n.t("Kaydet"), new android.content.DialogInterface.OnClickListener(){ public void onClick(android.content.DialogInterface d, int w){
             try {
                 block.data.put("title", title.getText().toString());
                 block.data.put("chartType", types[type.getSelectedItemPosition()]);
@@ -745,11 +745,11 @@ public class BlockEditor {
                 cv.setData(block.data.optString("chartType","bar"), block.data.optJSONArray("labels"), block.data.optJSONArray("values"));
             } catch(Exception e){}
             if(onChange!=null) onChange.run();
-        }}).setNegativeButton("İptal", null).show();
+        }}).setNegativeButton(I18n.t("İptal"), null).show();
     }
     private static View renderComparisonBlock(final Context ctx, final Models.Block block, final Runnable onChange, boolean advanced) {
         final LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
-        final EditText title = new EditText(ctx); title.setHint("Karşılaştırma başlığı"); title.setText(block.data.optString("title",""));
+        final EditText title = new EditText(ctx); title.setHint(I18n.t("Karşılaştırma başlığı")); title.setText(block.data.optString("title",""));
         paintField(ctx, title, blockSurface(block), blockTextColor(ctx, block));
         title.addTextChangedListener(simpleWatcher(new VoidFn(){ public void run(){ try{ block.data.put("title", title.getText().toString()); }catch(Exception e){} if(onChange!=null) onChange.run(); }}));
         box.addView(title);
@@ -759,8 +759,8 @@ public class BlockEditor {
         rebuild[0] = new Runnable(){ public void run(){ table.removeAllViews(); buildComparison(ctx, block, table, onChange, rebuild[0]); if(onChange!=null) onChange.run(); }};
         buildComparison(ctx, block, table, onChange, rebuild[0]);
         LinearLayout actions = new LinearLayout(ctx); actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(smallBtn(ctx, "+ Satır", new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); JSONArray cols=block.data.optJSONArray("columns"); if(rows==null) return; JSONArray r=new JSONArray(); int n=cols==null?2:cols.length(); for(int i=0;i<n;i++) r.put(""); rows.put(r); rebuild[0].run(); }catch(Exception e){} }}));
-        actions.addView(smallBtn(ctx, "+ Sütun", new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); JSONArray cols=block.data.optJSONArray("columns"); if(cols==null||rows==null) return; cols.put("Yeni"); for(int i=0;i<rows.length();i++){ JSONArray r=rows.optJSONArray(i); if(r!=null) r.put(""); } rebuild[0].run(); }catch(Exception e){} }}));
+        actions.addView(smallBtn(ctx, I18n.t("+ Satır"), new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); JSONArray cols=block.data.optJSONArray("columns"); if(rows==null) return; JSONArray r=new JSONArray(); int n=cols==null?2:cols.length(); for(int i=0;i<n;i++) r.put(""); rows.put(r); rebuild[0].run(); }catch(Exception e){} }}));
+        actions.addView(smallBtn(ctx, I18n.t("+ Sütun"), new Runnable(){ public void run(){ try{ JSONArray rows=block.data.optJSONArray("rows"); JSONArray cols=block.data.optJSONArray("columns"); if(cols==null||rows==null) return; cols.put(I18n.t("Yeni")); for(int i=0;i<rows.length();i++){ JSONArray r=rows.optJSONArray(i); if(r!=null) r.put(""); } rebuild[0].run(); }catch(Exception e){} }}));
         box.addView(actions);
         return box;
     }
@@ -803,14 +803,14 @@ public class BlockEditor {
         LinearLayout box = new LinearLayout(ctx); box.setOrientation(LinearLayout.VERTICAL);
         int surface = blockSurface(block);
         int textFg = contrastText(surface);
-        final EditText title = new EditText(ctx); title.setHint("Bağlantı başlığı"); title.setText(block.data.optString("title",""));
+        final EditText title = new EditText(ctx); title.setHint(I18n.t("Bağlantı başlığı")); title.setText(block.data.optString("title",""));
         final EditText url = new EditText(ctx); url.setHint("https://..."); url.setText(block.data.optString("url",""));
         paintField(ctx, title, surface, textFg);
         paintField(ctx, url, surface, textFg);
         title.addTextChangedListener(simpleWatcher(new VoidFn(){ public void run(){ try{ block.data.put("title", title.getText().toString()); }catch(Exception e){} if(onChange!=null) onChange.run(); }}));
         url.addTextChangedListener(simpleWatcher(new VoidFn(){ public void run(){ try{ block.data.put("url", url.getText().toString()); }catch(Exception e){} if(onChange!=null) onChange.run(); }}));
         box.addView(title); box.addView(url);
-        box.addView(smallBtn(ctx, "Aç", new Runnable(){ public void run(){ try{ String u = url.getText().toString().trim(); if(!u.isEmpty()){ if(!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u; Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u)); ctx.startActivity(i);} }catch(Exception e){ Toast.makeText(ctx,"Bağlantı açılamadı",Toast.LENGTH_SHORT).show(); } }}));
+        box.addView(smallBtn(ctx, I18n.t("Aç"), new Runnable(){ public void run(){ try{ String u = url.getText().toString().trim(); if(!u.isEmpty()){ if(!u.startsWith("http://") && !u.startsWith("https://")) u = "https://" + u; Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u)); ctx.startActivity(i);} }catch(Exception e){ Toast.makeText(ctx,I18n.t("Bağlantı açılamadı"),Toast.LENGTH_SHORT).show(); } }}));
         return box;
     }
 
@@ -829,10 +829,10 @@ public class BlockEditor {
     private static TextView label(Context ctx, String s) { TextView t=new TextView(ctx); t.setText(s); t.setTextSize(12); t.setPadding(0,dp(ctx,8),0,0); return t; }
     private static int dp(Context ctx,int v){ return Math.round(v * ctx.getResources().getDisplayMetrics().density); }
     private static String typeName(String t) {
-        if ("paragraph".equals(t)) return "Paragraf"; if ("heading".equals(t)) return "Başlık"; if ("bullets".equals(t)) return "Madde listesi";
-        if ("numbered".equals(t)) return "Numaralı liste"; if ("todo".equals(t)) return "Yapılacaklar"; if ("quote".equals(t)) return "Alıntı";
-        if ("table".equals(t)) return "Tablo"; if ("image".equals(t)) return "Görsel"; if ("drawing".equals(t)) return "Çizim";
-        if ("chart".equals(t)) return "Grafik"; if ("comparison".equals(t)) return "Karşılaştırma"; if ("link".equals(t)) return "Bağlantı"; if ("divider".equals(t)) return "Ayırıcı";
+        if ("paragraph".equals(t)) return I18n.t("Paragraf"); if ("heading".equals(t)) return I18n.t("Başlık"); if ("bullets".equals(t)) return I18n.t("Madde listesi");
+        if ("numbered".equals(t)) return I18n.t("Numaralı liste"); if ("todo".equals(t)) return I18n.t("Yapılacaklar"); if ("quote".equals(t)) return I18n.t("Alıntı");
+        if ("table".equals(t)) return I18n.t("Tablo"); if ("image".equals(t)) return I18n.t("Görsel"); if ("drawing".equals(t)) return I18n.t("Çizim");
+        if ("chart".equals(t)) return I18n.t("Grafik"); if ("comparison".equals(t)) return I18n.t("Karşılaştırma"); if ("link".equals(t)) return I18n.t("Bağlantı"); if ("divider".equals(t)) return I18n.t("Ayırıcı");
         return t;
     }
     private static TextWatcher simpleWatcher(final VoidFn fn) {
@@ -841,7 +841,7 @@ public class BlockEditor {
     private static String joinJsonArray(JSONArray arr) {
         if (arr == null) return "";
         StringBuilder sb = new StringBuilder();
-        for (int i=0;i<arr.length();i++) { if(i>0) sb.append(", "); sb.append(String.valueOf(arr.opt(i))); }
+        for (int i=0;i<arr.length();i++) { if(i>0) sb.append(I18n.t(", ")); sb.append(String.valueOf(arr.opt(i))); }
         return sb.toString();
     }
     private static JSONArray splitToJsonArray(String s, boolean numbers) {

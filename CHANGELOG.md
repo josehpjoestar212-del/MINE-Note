@@ -1,4 +1,11 @@
-# Değişiklik Günlüğü
+# Changelog
+
+## 1.1.1 (versionCode 13)
+- Prepared the lightweight V1 release line with versionName 1.1.1.
+- Set minSdk to 23 and retained the existing package identifier and GPL-3.0 license.
+- Added Turkish, English, Spanish, and Russian resource support and a persistent language selector.
+- Preserved the 1.0.11 screen-state, version-display, and backup-filename improvements.
+- Build and signature checks are required before publication; Android 6–17 device compatibility is not fully verified.
 
 ## 1.0.11 (versionCode 12)
 - Hakkında ekranındaki sürüm bilgisi artık PackageManager'dan okunuyor; kurulu

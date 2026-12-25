@@ -7,13 +7,15 @@ import java.util.*;
 
 public class Store {
     public static final long TRASH_RETENTION_MS = 5L * 24L * 60L * 60L * 1000L;
-    private static final Locale TR_LOCALE = new Locale("tr", "TR");
+    private final Locale searchLocale;
     private final File root;
     private final File notebooksFile;
     private final File notesDir;
     private final File attachDir;
 
     public Store(Context ctx) {
+        I18n.init(ctx);
+        searchLocale = I18n.localeFor(I18n.getLanguage(ctx));
         root = new File(ctx.getFilesDir(), "notecraft");
         notebooksFile = new File(root, "notebooks.json");
         notesDir = new File(root, "notes");
@@ -27,17 +29,17 @@ public class Store {
         List<Models.Notebook> nbs = listNotebooks();
         if (nbs.isEmpty()) {
             Models.Notebook nb = new Models.Notebook();
-            nb.name = "Kişisel";
+            nb.name = I18n.t("Kişisel");
             saveNotebooks(Collections.singletonList(nb));
             Models.NoteDoc doc = new Models.NoteDoc();
             doc.meta.notebookId = nb.id;
-            doc.meta.title = "MINE Note.a hoş geldin";
+            doc.meta.title = I18n.t("MINE Note.a hoş geldin");
             doc.blocks.clear();
-            doc.blocks.add(Models.Block.heading("MINE Note", 1));
-            doc.blocks.add(Models.Block.paragraph("Bu not uygulaması metin, liste, tablo, çizim, grafik ve karşılaştırma bloklarını aynı notta tutabilir."));
+            doc.blocks.add(Models.Block.heading(I18n.t("MINE Note"), 1));
+            doc.blocks.add(Models.Block.paragraph(I18n.t("Bu not uygulaması metin, liste, tablo, çizim, grafik ve karşılaştırma bloklarını aynı notta tutabilir.")));
             try {
                 Models.Block todo = new Models.Block("todo");
-                todo.data.put("items", new JSONArray().put(new JSONObject().put("text","Bir not oluştur").put("checked",true)).put(new JSONObject().put("text","Bir çizim ekle").put("checked",false)));
+                todo.data.put("items", new JSONArray().put(new JSONObject().put("text",I18n.t("Bir not oluştur")).put("checked",true)).put(new JSONObject().put("text",I18n.t("Bir çizim ekle")).put("checked",false)));
                 doc.blocks.add(todo);
             } catch (Exception e) {}
             saveNote(doc);
@@ -67,7 +69,7 @@ public class Store {
     public synchronized Models.Notebook addNotebook(String name) {
         List<Models.Notebook> nbs = listNotebooks();
         Models.Notebook nb = new Models.Notebook();
-        nb.name = (name == null || name.trim().isEmpty()) ? "Yeni defter" : name.trim();
+        nb.name = (name == null || name.trim().isEmpty()) ? I18n.t("Yeni defter") : name.trim();
         nbs.add(nb);
         saveNotebooks(nbs);
         return nb;
@@ -179,7 +181,7 @@ public class Store {
         StringBuilder sb = new StringBuilder();
         for (Models.Block b: doc.blocks) {
             if ("paragraph".equals(b.type) || "heading".equals(b.type) || "quote".equals(b.type)) {
-                sb.append(b.data.optString("text", "")).append(" ");
+                sb.append(b.data.optString("text", "")).append(I18n.t(" "));
             } else if ("bullets".equals(b.type) || "numbered".equals(b.type) || "todo".equals(b.type)) {
                 JSONArray items = b.data.optJSONArray("items");
                 if (items != null && items.length()>0) {
@@ -187,14 +189,14 @@ public class Store {
                     if (it instanceof JSONObject) sb.append(((JSONObject)it).optString("text",""));
                     else sb.append(String.valueOf(it));
                 }
-            } else if ("table".equals(b.type)) sb.append("[Tablo] ");
-            else if ("drawing".equals(b.type)) sb.append("[Çizim] ");
-            else if ("chart".equals(b.type)) sb.append("[Grafik] ");
-            else if ("comparison".equals(b.type)) sb.append("[Karşılaştırma] ");
-            else if ("image".equals(b.type)) sb.append("video".equals(b.data.optString("kind", "")) ? "[Video] " : "[Görsel] ");
+            } else if ("table".equals(b.type)) sb.append(I18n.t("[Tablo] "));
+            else if ("drawing".equals(b.type)) sb.append(I18n.t("[Çizim] "));
+            else if ("chart".equals(b.type)) sb.append(I18n.t("[Grafik] "));
+            else if ("comparison".equals(b.type)) sb.append(I18n.t("[Karşılaştırma] "));
+            else if ("image".equals(b.type)) sb.append("video".equals(b.data.optString("kind", "")) ? I18n.t("[Video] ") : I18n.t("[Görsel] "));
             if (sb.length() > 90) break;
         }
-        String s = sb.toString().trim().replace("\n"," ");
+        String s = sb.toString().trim().replace("\n",I18n.t(" "));
         return s.length() > 90 ? s.substring(0,90) + "…" : s;
     }
 
@@ -222,7 +224,7 @@ public class Store {
         }
         if (!found) {
             if (nbs.isEmpty()) {
-                Models.Notebook def = addNotebook("Kişisel");
+                Models.Notebook def = addNotebook(I18n.t("Kişisel"));
                 doc.meta.notebookId = def.id;
             } else {
                 doc.meta.notebookId = nbs.get(0).id;
@@ -313,7 +315,7 @@ public class Store {
     public synchronized Models.NoteDoc createNote(String notebookId, String title) {
         Models.NoteDoc doc = new Models.NoteDoc();
         doc.meta.notebookId = notebookId;
-        doc.meta.title = (title == null || title.trim().isEmpty()) ? "Adsız not" : title.trim();
+        doc.meta.title = (title == null || title.trim().isEmpty()) ? I18n.t("Adsız not") : title.trim();
         doc.blocks.clear();
         doc.blocks.add(Models.Block.paragraph(""));
         saveNote(doc);
@@ -347,9 +349,9 @@ public class Store {
 
     public File attachmentFile(String name) { return new File(attachDir, name); }
 
-    private static String normTr(String s) {
+    private String normTr(String s) {
         if (s == null) return "";
-        return s.toLowerCase(TR_LOCALE).replace("\u0307", "");
+        return s.toLowerCase(searchLocale).replace("\u0307", "");
     }
 
     public synchronized List<Models.NoteMeta> search(String query, String notebookId) {

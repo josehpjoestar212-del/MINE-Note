@@ -28,11 +28,13 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] appWidgetIds) {
+        I18n.init(ctx);
         if (appWidgetIds == null) return;
         for (int id : appWidgetIds) updateOne(ctx, mgr, id);
     }
 
     private static void updateOne(Context ctx, AppWidgetManager mgr, int widgetId) {
+        I18n.init(ctx);
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_notebooks);
         Store store = null;
         try { store = new Store(ctx); } catch (Exception ignored) {}
@@ -48,8 +50,8 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
                     if (nb.id != null && nb.id.equals(m.notebookId)) count++;
                 }
                 RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-                row.setTextViewText(R.id.row_title, nb.name == null ? "Adsız defter" : nb.name);
-                row.setTextViewText(R.id.row_sub, count + " not");
+                row.setTextViewText(R.id.row_title, nb.name == null ? I18n.t("Adsız defter") : nb.name);
+                row.setTextViewText(R.id.row_sub, count + I18n.t(" not"));
                 Intent open = new Intent(ctx, MainActivity.class);
                 open.putExtra(EXTRA_OPEN_NOTEBOOK, nb.id);
                 open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -62,8 +64,8 @@ public class NotebooksWidgetProvider extends AppWidgetProvider {
         }
         if (shown == 0) {
             RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-            row.setTextViewText(R.id.row_title, "Defter yok");
-            row.setTextViewText(R.id.row_sub, "Uygulamada bir defter oluşturun");
+            row.setTextViewText(R.id.row_title, I18n.t("Defter yok"));
+            row.setTextViewText(R.id.row_sub, I18n.t("Uygulamada bir defter oluşturun"));
             views.addView(R.id.widget_nb_root, row);
         }
         mgr.updateAppWidget(widgetId, views);

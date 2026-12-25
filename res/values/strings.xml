@@ -1,6 +1,334 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MINE Note</string>
-    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
     <string name="widget_notebooks_label">MINE Note — Defterler</string>
+    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
+    <string name="ui_0001" formatted="false">
+- Değerler: </string>
+    <string name="ui_0002" formatted="false">
+&gt; </string>
+    <string name="ui_0003" formatted="false">
+| </string>
+    <string name="ui_0004" formatted="false"> </string>
+    <string name="ui_0005" formatted="false">  |  </string>
+    <string name="ui_0006" formatted="false"> (</string>
+    <string name="ui_0007" formatted="false"> (içe aktarıldı)</string>
+    <string name="ui_0008" formatted="false"> gün kaldı</string>
+    <string name="ui_0009" formatted="false"> not</string>
+    <string name="ui_0010" formatted="false"> not ZIP\'ten içe aktarıldı</string>
+    <string name="ui_0011" formatted="false"> not içe aktarıldı</string>
+    <string name="ui_0012" formatted="false"> not kalıcı olarak silindi</string>
+    <string name="ui_0013" formatted="false"> {3,}</string>
+    <string name="ui_0014" formatted="false"> | </string>
+    <string name="ui_0015" formatted="false"> öneri daha.</string>
+    <string name="ui_0016" formatted="false"> • </string>
+    <string name="ui_0017" formatted="false"># </string>
+    <string name="ui_0018" formatted="false">### </string>
+    <string name="ui_0019" formatted="false">$1 $2</string>
+    <string name="ui_0020" formatted="false">\' fill=\'none\' stroke=\'</string>
+    <string name="ui_0021" formatted="false">\' height=\'</string>
+    <string name="ui_0022" formatted="false">\' kalıcı olarak silinecek. Bu işlem geri alınamaz!</string>
+    <string name="ui_0023" formatted="false">\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/&gt;</string>
+    <string name="ui_0024" formatted="false">\' stroke-width=\'</string>
+    <string name="ui_0025" formatted="false">\' ve içindeki notlar silinsin mi?</string>
+    <string name="ui_0026" formatted="false">\' viewBox=\'0 0 </string>
+    <string name="ui_0027" formatted="false">\' çöp kutusuna taşınacak (5 gün içinde geri yüklenebilir).</string>
+    <string name="ui_0028" formatted="false">\'bir şey\' / \'hiçbir şey\' / \'her şey\' ayrı yazılmalı.</string>
+    <string name="ui_0029" formatted="false">\'teşekkürler\' veya \'teşekkür ederim\' yazımını kullanın.</string>
+    <string name="ui_0030" formatted="false">(?iu)\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0031" formatted="false">([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])</string>
+    <string name="ui_0032" formatted="false">(boş liste)</string>
+    <string name="ui_0033" formatted="false">(boş not)</string>
+    <string name="ui_0034" formatted="false">(boş tablo)</string>
+    <string name="ui_0035" formatted="false">(görsel yok)</string>
+    <string name="ui_0036" formatted="false">(video dosyası bulunamadı)</string>
+    <string name="ui_0037" formatted="false">(video yok)</string>
+    <string name="ui_0038" formatted="false">(çizim yok)</string>
+    <string name="ui_0039" formatted="false">+  İçerik ekle</string>
+    <string name="ui_0040" formatted="false">+ Defter</string>
+    <string name="ui_0041" formatted="false">+ Not</string>
+    <string name="ui_0042" formatted="false">+ Satır</string>
+    <string name="ui_0043" formatted="false">+ Sütun</string>
+    <string name="ui_0044" formatted="false">+ Öğe</string>
+    <string name="ui_0045" formatted="false">, </string>
+    <string name="ui_0046" formatted="false">, $1</string>
+    <string name="ui_0047" formatted="false">- </string>
+    <string name="ui_0048" formatted="false">- Etiketler: </string>
+    <string name="ui_0049" formatted="false">- Satır</string>
+    <string name="ui_0050" formatted="false">- [</string>
+    <string name="ui_0051" formatted="false">--- | </string>
+    <string name="ui_0052" formatted="false">. </string>
+    <string name="ui_0053" formatted="false">5 gün sonra otomatik silinir</string>
+    <string name="ui_0054" formatted="false">&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=\'utf-8\'&gt;&lt;meta name=\'viewport\' content=\'width=device-width,initial-scale=1\'&gt;</string>
+    <string name="ui_0055" formatted="false">&lt;/h3&gt;&lt;p&gt;Tür: </string>
+    <string name="ui_0056" formatted="false">&lt;/p&gt;&lt;p&gt;Değerler: </string>
+    <string name="ui_0057" formatted="false">&lt;/p&gt;&lt;p&gt;Etiketler: </string>
+    <string name="ui_0058" formatted="false">&lt;div class=\'block\'&gt;</string>
+    <string name="ui_0059" formatted="false">&lt;div class=\'meta\'&gt;Etiketler: </string>
+    <string name="ui_0060" formatted="false">&lt;div&gt;[Çizim]&lt;/div&gt;</string>
+    <string name="ui_0061" formatted="false">&lt;p&gt;&lt;a href=\'</string>
+    <string name="ui_0062" formatted="false">&lt;path d=\'</string>
+    <string name="ui_0063" formatted="false">&lt;rect width=\'100%\' height=\'100%\' fill=\'</string>
+    <string name="ui_0064" formatted="false">&lt;style&gt;body{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1c1b1f}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #cac4d0;padding:6px}th{background:#eaddff}.block{margin:12px 0}.meta{color:#49454f;font-size:13px}img{max-width:100%;height:auto}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</string>
+    <string name="ui_0065" formatted="false">&lt;svg xmlns=\'http://www.w3.org/2000/svg\' width=\'</string>
+    <string name="ui_0066" formatted="false">&gt; </string>
+    <string name="ui_0067" formatted="false">Adlandır</string>
+    <string name="ui_0068" formatted="false">Adsız defter</string>
+    <string name="ui_0069" formatted="false">Adsız not</string>
+    <string name="ui_0070" formatted="false">Alıntı</string>
+    <string name="ui_0071" formatted="false">Alıntı...</string>
+    <string name="ui_0072" formatted="false">Ara...</string>
+    <string name="ui_0073" formatted="false">Ayarlar</string>
+    <string name="ui_0074" formatted="false">Ayırıcı</string>
+    <string name="ui_0075" formatted="false">Aç</string>
+    <string name="ui_0076" formatted="false">Bağlantı</string>
+    <string name="ui_0077" formatted="false">Bağlantı açılamadı</string>
+    <string name="ui_0078" formatted="false">Bağlantı başlığı</string>
+    <string name="ui_0079" formatted="false">Başlık</string>
+    <string name="ui_0080" formatted="false">Başlık...</string>
+    <string name="ui_0081" formatted="false">Başlığa yedi dokunuş... Buldun! ✨</string>
+    <string name="ui_0082" formatted="false">Beyaz</string>
+    <string name="ui_0083" formatted="false">Bir not açıp \'Widget\'a ekle\' deyin</string>
+    <string name="ui_0084" formatted="false">Bir not oluştur</string>
+    <string name="ui_0085" formatted="false">Bir çizim ekle</string>
+    <string name="ui_0086" formatted="false">Blok rengi</string>
+    <string name="ui_0087" formatted="false">Bloğu sil</string>
+    <string name="ui_0088" formatted="false">Boş not. Düzenlemek için \'✎ Düzenle\'ye dokunun.</string>
+    <string name="ui_0089" formatted="false">Boş not. Yukarıdan blok ekleyin.</string>
+    <string name="ui_0090" formatted="false">Boşluk ve noktalama gibi güvenli düzeltmeler uygulanacak. Türkçe karakter dönüşümü yapılmaz. Devam edilsin mi?</string>
+    <string name="ui_0091" formatted="false">Bu blok silinsin mi?</string>
+    <string name="ui_0092" formatted="false">Bu not uygulaması metin, liste, tablo, çizim, grafik ve karşılaştırma bloklarını aynı notta tutabilir.</string>
+    <string name="ui_0093" formatted="false">Camgöbeği</string>
+    <string name="ui_0094" formatted="false">Cümle sonundan sonraki kelimede boşluk eksik.</string>
+    <string name="ui_0095" formatted="false">Defter</string>
+    <string name="ui_0096" formatted="false">Defter adı</string>
+    <string name="ui_0097" formatted="false">Defter yok</string>
+    <string name="ui_0098" formatted="false">Deftere taşı</string>
+    <string name="ui_0099" formatted="false">Defteri sil</string>
+    <string name="ui_0100" formatted="false">Defteri yeniden adlandır</string>
+    <string name="ui_0101" formatted="false">Defterler</string>
+    <string name="ui_0102" formatted="false">Defterler ve notlar</string>
+    <string name="ui_0103" formatted="false">Defterleriniz</string>
+    <string name="ui_0104" formatted="false">Desteklenmeyen blok: </string>
+    <string name="ui_0105" formatted="false">Değerler (virgülle ayırın, sayı):</string>
+    <string name="ui_0106" formatted="false">Dil</string>
+    <string name="ui_0107" formatted="false">Dil değiştirildi</string>
+    <string name="ui_0108" formatted="false">Dil seç</string>
+    <string name="ui_0109" formatted="false">Dil: </string>
+    <string name="ui_0110" formatted="false">Diğer</string>
+    <string name="ui_0111" formatted="false">Diğer içerik türleri</string>
+    <string name="ui_0112" formatted="false">Dosya açılamadı</string>
+    <string name="ui_0113" formatted="false">Dört kez yukarı... Gizli sıralama açıldı!</string>
+    <string name="ui_0114" formatted="false">Düzenle</string>
+    <string name="ui_0115" formatted="false">Düzenleme modu</string>
+    <string name="ui_0116" formatted="false">Düzenlemeye geç</string>
+    <string name="ui_0117" formatted="false">Dışa aktar</string>
+    <string name="ui_0118" formatted="false">Dışa aktar...</string>
+    <string name="ui_0119" formatted="false">English</string>
+    <string name="ui_0120" formatted="false">Español</string>
+    <string name="ui_0121" formatted="false">Etiket düzenle</string>
+    <string name="ui_0122" formatted="false">Etiketler</string>
+    <string name="ui_0123" formatted="false">Etiketler (virgülle ayırın):</string>
+    <string name="ui_0124" formatted="false">Etiketler (virgülle)</string>
+    <string name="ui_0125" formatted="false">Etiketler: </string>
+    <string name="ui_0126" formatted="false">Evet</string>
+    <string name="ui_0127" formatted="false">Fav</string>
+    <string name="ui_0128" formatted="false">Fav-</string>
+    <string name="ui_0129" formatted="false">Favori</string>
+    <string name="ui_0130" formatted="false">Favori değiştir</string>
+    <string name="ui_0131" formatted="false">Fiyat</string>
+    <string name="ui_0132" formatted="false">Foto/video</string>
+    <string name="ui_0133" formatted="false">Fotoğraf eklendi</string>
+    <string name="ui_0134" formatted="false">Fotoğraf veya video ekle</string>
+    <string name="ui_0135" formatted="false">Fotoğraf/video eklemek için \'+ İçerik ekle\' → \'Foto/video\' seçeneğini kullanın.</string>
+    <string name="ui_0136" formatted="false">Geri al</string>
+    <string name="ui_0137" formatted="false">Geri yükle</string>
+    <string name="ui_0138" formatted="false">Geçici klasör oluşturulamadı</string>
+    <string name="ui_0139" formatted="false">Grafik</string>
+    <string name="ui_0140" formatted="false">Grafik başlığı</string>
+    <string name="ui_0141" formatted="false">Grafik verisi</string>
+    <string name="ui_0142" formatted="false">Grafik verisi yok</string>
+    <string name="ui_0143" formatted="false">Gri</string>
+    <string name="ui_0144" formatted="false">Görsel</string>
+    <string name="ui_0145" formatted="false">Görsel açıklaması</string>
+    <string name="ui_0146" formatted="false">Görsel: </string>
+    <string name="ui_0147" formatted="false">Görünüm</string>
+    <string name="ui_0148" formatted="false">Güvenli düzeltmeleri uygula</string>
+    <string name="ui_0149" formatted="false">Güvenli yazım düzeltmeleri uygulandı</string>
+    <string name="ui_0150" formatted="false">HTML dışa aktarıldı</string>
+    <string name="ui_0151" formatted="false">Hakkında</string>
+    <string name="ui_0152" formatted="false">Henüz defter yok. \'+ Defter\' ile oluşturun.</string>
+    <string name="ui_0153" formatted="false">Hızlı mod açık</string>
+    <string name="ui_0154" formatted="false">JSON dışa aktarıldı</string>
+    <string name="ui_0155" formatted="false">JSON içe aktar</string>
+    <string name="ui_0156" formatted="false">Kalıcı Sil</string>
+    <string name="ui_0157" formatted="false">Kalıcı sil</string>
+    <string name="ui_0158" formatted="false">Kalın</string>
+    <string name="ui_0159" formatted="false">Kapsamlı mod (gelişmiş araçlar)</string>
+    <string name="ui_0160" formatted="false">Kapsamlı mod açık</string>
+    <string name="ui_0161" formatted="false">Karşılaştırma</string>
+    <string name="ui_0162" formatted="false">Karşılaştırma başlığı</string>
+    <string name="ui_0163" formatted="false">Kaydedildi</string>
+    <string name="ui_0164" formatted="false">Kaydedildi • İzleme modu</string>
+    <string name="ui_0165" formatted="false">Kaydet</string>
+    <string name="ui_0166" formatted="false">Kaydet ve izleme</string>
+    <string name="ui_0167" formatted="false">Kaydet ve izleme moduna geç</string>
+    <string name="ui_0168" formatted="false">Kaydet çizim</string>
+    <string name="ui_0169" formatted="false">Kayıt hatası: not diske yazılamadı</string>
+    <string name="ui_0170" formatted="false">Kişisel</string>
+    <string name="ui_0171" formatted="false">Koyu tema</string>
+    <string name="ui_0172" formatted="false">Küçük bir not uygulamasının büyük yolculuğu. 2026</string>
+    <string name="ui_0173" formatted="false">Kırmızı</string>
+    <string name="ui_0174" formatted="false">Liste, çizim, grafik…</string>
+    <string name="ui_0175" formatted="false">MINE Note</string>
+    <string name="ui_0176" formatted="false">MINE Note back callback</string>
+    <string name="ui_0177" formatted="false">MINE Note v1.0.9-compat
+Karma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.
+Widget\'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.
+Depolama: </string>
+    <string name="ui_0178" formatted="false">MINE Note.a hoş geldin</string>
+    <string name="ui_0179" formatted="false">MINE Note — Defterler</string>
+    <string name="ui_0180" formatted="false">MINE Note — Seçili notlar</string>
+    <string name="ui_0181" formatted="false">Madde listesi</string>
+    <string name="ui_0182" formatted="false">Markdown dışa aktarıldı</string>
+    <string name="ui_0183" formatted="false">Mavi</string>
+    <string name="ui_0184" formatted="false">Metin</string>
+    <string name="ui_0185" formatted="false">Mor</string>
+    <string name="ui_0186" formatted="false">Ne eklemek istiyorsunuz?</string>
+    <string name="ui_0187" formatted="false">Noktalama işaretinden önce boşluk var.</string>
+    <string name="ui_0188" formatted="false">Not başlığı</string>
+    <string name="ui_0189" formatted="false">Not bulunamadı</string>
+    <string name="ui_0190" formatted="false">Not bulunamadı. \'+ Not\' ile oluşturun.</string>
+    <string name="ui_0191" formatted="false">Not geri yüklendi</string>
+    <string name="ui_0192" formatted="false">Not kalıcı olarak silindi</string>
+    <string name="ui_0193" formatted="false">Not seçenekleri</string>
+    <string name="ui_0194" formatted="false">Not widget\'a eklendi</string>
+    <string name="ui_0195" formatted="false">Not widget\'tan çıkarıldı</string>
+    <string name="ui_0196" formatted="false">Not yüklenemedi</string>
+    <string name="ui_0197" formatted="false">Not çöp kutusuna taşındı</string>
+    <string name="ui_0198" formatted="false">Notlar</string>
+    <string name="ui_0199" formatted="false">Notlar cihazda yerel olarak saklanır (JSON). Dışa aktarma: JSON/Markdown/HTML/ZIP. İçe aktarma: JSON ve ZIP yedeği (ekler dahil). Karma içerik (çizim SVG, grafik veri, tablolar) JSON/ZIP içinde korunur. Markdown\'da çizim/grafik özet+JSON olarak yer alır.</string>
+    <string name="ui_0200" formatted="false">Notu sil</string>
+    <string name="ui_0201" formatted="false">Notu yeniden adlandır</string>
+    <string name="ui_0202" formatted="false">Numaralı liste</string>
+    <string name="ui_0203" formatted="false">Oluştur</string>
+    <string name="ui_0204" formatted="false">Orta</string>
+    <string name="ui_0205" formatted="false">Paragraf</string>
+    <string name="ui_0206" formatted="false">Pembe</string>
+    <string name="ui_0207" formatted="false">Renk</string>
+    <string name="ui_0208" formatted="false">Sarı</string>
+    <string name="ui_0209" formatted="false">Satır &amp; sütun</string>
+    <string name="ui_0210" formatted="false">Satır sonunda gereksiz boşluk var.</string>
+    <string name="ui_0211" formatted="false">Seviye: </string>
+    <string name="ui_0212" formatted="false">Seçili not yok</string>
+    <string name="ui_0213" formatted="false">Sil</string>
+    <string name="ui_0214" formatted="false">Silgi</string>
+    <string name="ui_0215" formatted="false">Silinme: </string>
+    <string name="ui_0216" formatted="false">Sistem</string>
+    <string name="ui_0217" formatted="false">Siyah</string>
+    <string name="ui_0218" formatted="false">Sütun</string>
+    <string name="ui_0219" formatted="false">Sütun 1</string>
+    <string name="ui_0220" formatted="false">Sütun 2</string>
+    <string name="ui_0221" formatted="false">Tablo</string>
+    <string name="ui_0222" formatted="false">Tamam</string>
+    <string name="ui_0223" formatted="false">Tanınmayan JSON formatı</string>
+    <string name="ui_0224" formatted="false">Tanınmayan yedek formatı</string>
+    <string name="ui_0225" formatted="false">Taşı</string>
+    <string name="ui_0226" formatted="false">Tekrar eden kelime var.</string>
+    <string name="ui_0227" formatted="false">Temizle</string>
+    <string name="ui_0228" formatted="false">Turuncu</string>
+    <string name="ui_0229" formatted="false">Tüm notları JSON olarak dışa aktar</string>
+    <string name="ui_0230" formatted="false">Tüm notları ZIP yedekle (ekler dahil)</string>
+    <string name="ui_0231" formatted="false">Tür:</string>
+    <string name="ui_0232" formatted="false">Tür: </string>
+    <string name="ui_0233" formatted="false">Türkçe</string>
+    <string name="ui_0234" formatted="false">Türkçe karakter kullanımını kontrol edin (Türkiye, İstanbul).</string>
+    <string name="ui_0235" formatted="false">Uygula</string>
+    <string name="ui_0236" formatted="false">Uygulamada bir defter oluşturun</string>
+    <string name="ui_0237" formatted="false">Varsayılan</string>
+    <string name="ui_0238" formatted="false">Veri ve dışa aktarma</string>
+    <string name="ui_0239" formatted="false">Video</string>
+    <string name="ui_0240" formatted="false">Video açıklaması</string>
+    <string name="ui_0241" formatted="false">Video açılamadı: </string>
+    <string name="ui_0242" formatted="false">Video eklendi</string>
+    <string name="ui_0243" formatted="false">Video oynatılamadı</string>
+    <string name="ui_0244" formatted="false">Video: </string>
+    <string name="ui_0245" formatted="false">Virgül sonrası boşluk ekleyin.</string>
+    <string name="ui_0246" formatted="false">Vurgu rengi</string>
+    <string name="ui_0247" formatted="false">Widget\'a ekle/çıkar</string>
+    <string name="ui_0248" formatted="false">Yapılacaklar</string>
+    <string name="ui_0249" formatted="false">Yazmaya başlayın...</string>
+    <string name="ui_0250" formatted="false">Yazı / başlık</string>
+    <string name="ui_0251" formatted="false">Yazım denetimi</string>
+    <string name="ui_0252" formatted="false">Yazım denetimi (çevrimdışı)</string>
+    <string name="ui_0253" formatted="false">Yazım denetimi: metin boş.</string>
+    <string name="ui_0254" formatted="false">Yazım denetimi: sorun bulunamadı</string>
+    <string name="ui_0255" formatted="false">Yazım denetimi: sorun bulunamadı (çevrimdışı temel kontrol).</string>
+    <string name="ui_0256" formatted="false">Yazım önerileri:
+</string>
+    <string name="ui_0257" formatted="false">Yeni</string>
+    <string name="ui_0258" formatted="false">Yeni defter</string>
+    <string name="ui_0259" formatted="false">Yeni not</string>
+    <string name="ui_0260" formatted="false">Yeniden adlandır</string>
+    <string name="ui_0261" formatted="false">Yeşil</string>
+    <string name="ui_0262" formatted="false">ZIP (JSON+ekler)</string>
+    <string name="ui_0263" formatted="false">ZIP açılamadı</string>
+    <string name="ui_0264" formatted="false">ZIP dışa aktarıldı</string>
+    <string name="ui_0265" formatted="false">ZIP içinde yedek JSON bulunamadı</string>
+    <string name="ui_0266" formatted="false">ZIP yedeği dışa aktarıldı</string>
+    <string name="ui_0267" formatted="false">ZIP yedeği içe aktar</string>
+    <string name="ui_0268" formatted="false">[ 	]+([,.!?;:])</string>
+    <string name="ui_0269" formatted="false">[ 	]+(\r?\n)</string>
+    <string name="ui_0270" formatted="false">[ \t]+([,.!?;:])</string>
+    <string name="ui_0271" formatted="false">[ \t]+(\r?\n)</string>
+    <string name="ui_0272" formatted="false">[.!?][A-Za-zÇĞİÖŞÜçğıöşü]</string>
+    <string name="ui_0273" formatted="false">[Grafik] </string>
+    <string name="ui_0274" formatted="false">[Görsel] </string>
+    <string name="ui_0275" formatted="false">[Karşılaştırma] </string>
+    <string name="ui_0276" formatted="false">[Tablo] </string>
+    <string name="ui_0277" formatted="false">[Video] </string>
+    <string name="ui_0278" formatted="false">[^a-zA-Z0-9._ -]</string>
+    <string name="ui_0279" formatted="false">[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]
+
+```svg
+</string>
+    <string name="ui_0280" formatted="false">[Çizim] </string>
+    <string name="ui_0281" formatted="false">\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0282" formatted="false">\b(birşey|birşeyler|hiçbirşey|herşey)\b</string>
+    <string name="ui_0283" formatted="false">\b(tesekkurler|tşk)\b</string>
+    <string name="ui_0284" formatted="false">] </string>
+    <string name="ui_0285" formatted="false">dd MMM yyyy HH:mm</string>
+    <string name="ui_0286" formatted="false">etiket1, etiket2</string>
+    <string name="ui_0287" formatted="false">| </string>
+    <string name="ui_0288" formatted="false">Çizim</string>
+    <string name="ui_0289" formatted="false">Çizim SVG olarak nota gömülür (taşınabilir).</string>
+    <string name="ui_0290" formatted="false">Çizim kaydedildi</string>
+    <string name="ui_0291" formatted="false">Çöp</string>
+    <string name="ui_0292" formatted="false">Çöp Kutusu</string>
+    <string name="ui_0293" formatted="false">Çöp Kutusu (5 gün otomatik silme)</string>
+    <string name="ui_0294" formatted="false">Çöp Kutusunu Temizle</string>
+    <string name="ui_0295" formatted="false">Çöp kutusu boş.</string>
+    <string name="ui_0296" formatted="false">Çöp kutusuna taşı</string>
+    <string name="ui_0297" formatted="false">Çöp kutusundaki tüm notlar kalıcı olarak silinecek. Bu işlem geri alınamaz!</string>
+    <string name="ui_0298" formatted="false">Önerileri uygula</string>
+    <string name="ui_0299" formatted="false">Özellik</string>
+    <string name="ui_0300" formatted="false">Üç veya daha fazla ardışık boşluk var.</string>
+    <string name="ui_0301" formatted="false">İleri al</string>
+    <string name="ui_0302" formatted="false">İnce</string>
+    <string name="ui_0303" formatted="false">İptal</string>
+    <string name="ui_0304" formatted="false">İzleme modu</string>
+    <string name="ui_0305" formatted="false">İçe aktar</string>
+    <string name="ui_0306" formatted="false">İçerik ekle</string>
+    <string name="ui_0307" formatted="false">İşlem başarısız: </string>
+    <string name="ui_0308" formatted="false">Русский</string>
+    <string name="ui_0309" formatted="false">• </string>
+    <string name="ui_0310" formatted="false">• ...ve </string>
+    <string name="ui_0311" formatted="false">★ </string>
+    <string name="ui_0312" formatted="false">☐ </string>
+    <string name="ui_0313" formatted="false">☑ </string>
+    <string name="ui_0314" formatted="false">✎ Düzenle</string>
+    <string name="ui_0315" formatted="false">✓ Bitir</string>
+    <string name="ui_0316" formatted="false">🎉 MINE Note gizli modu!</string>
+    <string name="ui_0317" formatted="false">💜 MINE Note</string>
+    <string name="ui_0318" formatted="false">🚀 Hızlı not modu!</string>
 </resources>

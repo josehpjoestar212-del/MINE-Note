@@ -6,7 +6,7 @@ import java.util.*;
 public class Models {
     public static class Notebook {
         public String id = uid();
-        public String name = "Defter";
+        public String name = I18n.t("Defter");
         public long createdAt = System.currentTimeMillis();
         public long updatedAt = createdAt;
         public JSONObject toJson() throws JSONException {
@@ -18,7 +18,7 @@ public class Models {
         public static Notebook fromJson(JSONObject o) {
             Notebook n = new Notebook();
             n.id = o.optString("id", uid());
-            n.name = o.optString("name", "Defter");
+            n.name = o.optString("name", I18n.t("Defter"));
             n.createdAt = o.optLong("createdAt", System.currentTimeMillis());
             n.updatedAt = o.optLong("updatedAt", n.createdAt);
             return n;
@@ -28,7 +28,7 @@ public class Models {
     public static class NoteMeta {
         public String id = uid();
         public String notebookId = "";
-        public String title = "Adsız not";
+        public String title = I18n.t("Adsız not");
         public long createdAt = System.currentTimeMillis();
         public long updatedAt = createdAt;
         public long deletedAt = 0L;
@@ -48,7 +48,7 @@ public class Models {
             NoteMeta n = new NoteMeta();
             n.id = o.optString("id", uid());
             n.notebookId = o.optString("notebookId", "");
-            n.title = o.optString("title", "Adsız not");
+            n.title = o.optString("title", I18n.t("Adsız not"));
             n.createdAt = o.optLong("createdAt", System.currentTimeMillis());
             n.updatedAt = o.optLong("updatedAt", n.createdAt);
             n.deletedAt = o.optLong("deletedAt", 0L);

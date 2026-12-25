@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MINE Note</string>
+    <string name="widget_notebooks_label">MINE Note — Defterler</string>
+    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
+    <string name="ui_0001" formatted="false">
+- Değerler: </string>
+    <string name="ui_0002" formatted="false">
+&gt; </string>
+    <string name="ui_0003" formatted="false">
+| </string>
+    <string name="ui_0004" formatted="false"> </string>
+    <string name="ui_0005" formatted="false">  |  </string>
+    <string name="ui_0006" formatted="false"> (</string>
+    <string name="ui_0007" formatted="false"> (importado)</string>
+    <string name="ui_0008" formatted="false"> días restantes</string>
+    <string name="ui_0009" formatted="false"> nota</string>
+    <string name="ui_0010" formatted="false"> notas importadas del ZIP</string>
+    <string name="ui_0011" formatted="false"> nota importada</string>
+    <string name="ui_0012" formatted="false"> nota eliminada permanentemente</string>
+    <string name="ui_0013" formatted="false"> {3,}</string>
+    <string name="ui_0014" formatted="false"> | </string>
+    <string name="ui_0015" formatted="false"> öneri daha.</string>
+    <string name="ui_0016" formatted="false"> • </string>
+    <string name="ui_0017" formatted="false"># </string>
+    <string name="ui_0018" formatted="false">### </string>
+    <string name="ui_0019" formatted="false">$1 $2</string>
+    <string name="ui_0020" formatted="false">\' fill=\'none\' stroke=\'</string>
+    <string name="ui_0021" formatted="false">\' height=\'</string>
+    <string name="ui_0022" formatted="false">\' se eliminará permanentemente. Esta acción no se puede deshacer.</string>
+    <string name="ui_0023" formatted="false">\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/&gt;</string>
+    <string name="ui_0024" formatted="false">\' stroke-width=\'</string>
+    <string name="ui_0025" formatted="false">\' y sus notas se eliminarán?</string>
+    <string name="ui_0026" formatted="false">\' viewBox=\'0 0 </string>
+    <string name="ui_0027" formatted="false">\' se moverá a la papelera (se puede restaurar en 5 días).</string>
+    <string name="ui_0028" formatted="false">\'bir şey\' / \'hiçbir şey\' / \'her şey\' deben escribirse por separado.</string>
+    <string name="ui_0029" formatted="false">Usa \'teşekkürler\' o \'teşekkür ederim\'.</string>
+    <string name="ui_0030" formatted="false">(?iu)\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0031" formatted="false">([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])</string>
+    <string name="ui_0032" formatted="false">(lista vacía)</string>
+    <string name="ui_0033" formatted="false">(nota vacía)</string>
+    <string name="ui_0034" formatted="false">(tabla vacía)</string>
+    <string name="ui_0035" formatted="false">(sin imagen)</string>
+    <string name="ui_0036" formatted="false">(no se encontró el archivo de video)</string>
+    <string name="ui_0037" formatted="false">(sin video)</string>
+    <string name="ui_0038" formatted="false">(sin dibujo)</string>
+    <string name="ui_0039" formatted="false">+  Añadir contenido</string>
+    <string name="ui_0040" formatted="false">+ Cuaderno</string>
+    <string name="ui_0041" formatted="false">+ Nota</string>
+    <string name="ui_0042" formatted="false">+ Fila</string>
+    <string name="ui_0043" formatted="false">+ Columna</string>
+    <string name="ui_0044" formatted="false">+ Elemento</string>
+    <string name="ui_0045" formatted="false">, </string>
+    <string name="ui_0046" formatted="false">, $1</string>
+    <string name="ui_0047" formatted="false">- </string>
+    <string name="ui_0048" formatted="false">- Etiquetas: </string>
+    <string name="ui_0049" formatted="false">- Fila</string>
+    <string name="ui_0050" formatted="false">- [</string>
+    <string name="ui_0051" formatted="false">--- | </string>
+    <string name="ui_0052" formatted="false">. </string>
+    <string name="ui_0053" formatted="false">Se eliminará automáticamente a los 5 días</string>
+    <string name="ui_0054" formatted="false">&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=\'utf-8\'&gt;&lt;meta name=\'viewport\' content=\'width=device-width,initial-scale=1\'&gt;</string>
+    <string name="ui_0055" formatted="false">&lt;/h3&gt;&lt;p&gt;Tipo: </string>
+    <string name="ui_0056" formatted="false">&lt;/p&gt;&lt;p&gt;Valores: </string>
+    <string name="ui_0057" formatted="false">&lt;/p&gt;&lt;p&gt;Etiquetas: </string>
+    <string name="ui_0058" formatted="false">&lt;div class=\'block\'&gt;</string>
+    <string name="ui_0059" formatted="false">&lt;div class=\'meta\'&gt;Etiquetas: </string>
+    <string name="ui_0060" formatted="false">&lt;div&gt;[Dibujo]&lt;/div&gt;</string>
+    <string name="ui_0061" formatted="false">&lt;p&gt;&lt;a href=\'</string>
+    <string name="ui_0062" formatted="false">&lt;path d=\'</string>
+    <string name="ui_0063" formatted="false">&lt;rect width=\'100%\' height=\'100%\' fill=\'</string>
+    <string name="ui_0064" formatted="false">&lt;style&gt;body{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1c1b1f}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #cac4d0;padding:6px}th{background:#eaddff}.block{margin:12px 0}.meta{color:#49454f;font-size:13px}img{max-width:100%;height:auto}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</string>
+    <string name="ui_0065" formatted="false">&lt;svg xmlns=\'http://www.w3.org/2000/svg\' width=\'</string>
+    <string name="ui_0066" formatted="false">&gt; </string>
+    <string name="ui_0067" formatted="false">Renombrar</string>
+    <string name="ui_0068" formatted="false">Cuaderno sin título</string>
+    <string name="ui_0069" formatted="false">Nota sin título</string>
+    <string name="ui_0070" formatted="false">Cita</string>
+    <string name="ui_0071" formatted="false">Cita...</string>
+    <string name="ui_0072" formatted="false">Buscar...</string>
+    <string name="ui_0073" formatted="false">Ajustes</string>
+    <string name="ui_0074" formatted="false">Separador</string>
+    <string name="ui_0075" formatted="false">Abrir</string>
+    <string name="ui_0076" formatted="false">Enlace</string>
+    <string name="ui_0077" formatted="false">No se pudo abrir el enlace</string>
+    <string name="ui_0078" formatted="false">Título del enlace</string>
+    <string name="ui_0079" formatted="false">Título</string>
+    <string name="ui_0080" formatted="false">Título...</string>
+    <string name="ui_0081" formatted="false">Siete toques en el título... ¡Lo encontraste! ✨</string>
+    <string name="ui_0082" formatted="false">Blanco</string>
+    <string name="ui_0083" formatted="false">Abre una nota y elige \'Añadir al widget\'</string>
+    <string name="ui_0084" formatted="false">Crear una nota</string>
+    <string name="ui_0085" formatted="false">Añadir un dibujo</string>
+    <string name="ui_0086" formatted="false">Color del bloque</string>
+    <string name="ui_0087" formatted="false">Eliminar bloque</string>
+    <string name="ui_0088" formatted="false">Nota vacía. Pulsa \'✎ Editar\' para editarla.</string>
+    <string name="ui_0089" formatted="false">Nota vacía. Añade un bloque desde arriba.</string>
+    <string name="ui_0090" formatted="false">Se aplicarán correcciones seguras como espacios y puntuación. No se.convertirá la karakter turcos. ¿Continuar?</string>
+    <string name="ui_0091" formatted="false">¿Eliminar este bloque?</string>
+    <string name="ui_0092" formatted="false">Esta aplicación de notas puede mantener texto, listas, tablas, dibujos, gráficos y bloques de comparación en una misma nota.</string>
+    <string name="ui_0093" formatted="false">Cian</string>
+    <string name="ui_0094" formatted="false">Falta un espacio después del final de una frase.</string>
+    <string name="ui_0095" formatted="false">Cuaderno</string>
+    <string name="ui_0096" formatted="false">Nombre del cuaderno</string>
+    <string name="ui_0097" formatted="false">No hay cuadernos</string>
+    <string name="ui_0098" formatted="false">Mover al cuaderno</string>
+    <string name="ui_0099" formatted="false">Eliminar cuaderno</string>
+    <string name="ui_0100" formatted="false">Renombrar cuaderno</string>
+    <string name="ui_0101" formatted="false">Cuadernos</string>
+    <string name="ui_0102" formatted="false">Cuadernos y notas</string>
+    <string name="ui_0103" formatted="false">Tus cuadernos</string>
+    <string name="ui_0104" formatted="false">Bloque no compatible: </string>
+    <string name="ui_0105" formatted="false">Valores (sepáralos con comas, números):</string>
+    <string name="ui_0106" formatted="false">Idioma</string>
+    <string name="ui_0107" formatted="false">Idioma cambiado</string>
+    <string name="ui_0108" formatted="false">Elegir idioma</string>
+    <string name="ui_0109" formatted="false">Idioma: </string>
+    <string name="ui_0110" formatted="false">Otro</string>
+    <string name="ui_0111" formatted="false">Otros tipos de contenido</string>
+    <string name="ui_0112" formatted="false">No se pudo abrir el archivo</string>
+    <string name="ui_0113" formatted="false">Cuatro veces arriba... ¡Se abrió la ordenación oculta!</string>
+    <string name="ui_0114" formatted="false">Editar</string>
+    <string name="ui_0115" formatted="false">Modo de edición</string>
+    <string name="ui_0116" formatted="false">Cambiar al modo de edición</string>
+    <string name="ui_0117" formatted="false">Exportar</string>
+    <string name="ui_0118" formatted="false">Exportar...</string>
+    <string name="ui_0119" formatted="false">Inglés</string>
+    <string name="ui_0120" formatted="false">Español</string>
+    <string name="ui_0121" formatted="false">Editar etiquetas</string>
+    <string name="ui_0122" formatted="false">Etiquetas</string>
+    <string name="ui_0123" formatted="false">Etiquetas (sepáralas con comas):</string>
+    <string name="ui_0124" formatted="false">Etiquetas (separadas por comas)</string>
+    <string name="ui_0125" formatted="false">Etiquetas: </string>
+    <string name="ui_0126" formatted="false">Sí</string>
+    <string name="ui_0127" formatted="false">Favorito</string>
+    <string name="ui_0128" formatted="false">Favorito-</string>
+    <string name="ui_0129" formatted="false">Favorito</string>
+    <string name="ui_0130" formatted="false">Cambiar favorito</string>
+    <string name="ui_0131" formatted="false">Precio</string>
+    <string name="ui_0132" formatted="false">Foto/video</string>
+    <string name="ui_0133" formatted="false">Foto añadida</string>
+    <string name="ui_0134" formatted="false">Añadir foto o video</string>
+    <string name="ui_0135" formatted="false">Para añadir una foto/video, usa \'+ Añadir contenido\' → \'Foto/video\'.</string>
+    <string name="ui_0136" formatted="false">Deshacer</string>
+    <string name="ui_0137" formatted="false">Restaurar</string>
+    <string name="ui_0138" formatted="false">No se pudo crear la carpeta temporal</string>
+    <string name="ui_0139" formatted="false">Gráfico</string>
+    <string name="ui_0140" formatted="false">Título del gráfico</string>
+    <string name="ui_0141" formatted="false">Datos del gráfico</string>
+    <string name="ui_0142" formatted="false">No hay datos del gráfico</string>
+    <string name="ui_0143" formatted="false">Gris</string>
+    <string name="ui_0144" formatted="false">Imagen</string>
+    <string name="ui_0145" formatted="false">Descripción de la imagen</string>
+    <string name="ui_0146" formatted="false">Imagen: </string>
+    <string name="ui_0147" formatted="false">Apariencia</string>
+    <string name="ui_0148" formatted="false">Aplicar correcciones seguras</string>
+    <string name="ui_0149" formatted="false">Correcciones ortográficas seguras aplicadas</string>
+    <string name="ui_0150" formatted="false">HTML exportado</string>
+    <string name="ui_0151" formatted="false">Acerca de</string>
+    <string name="ui_0152" formatted="false">Aún no hay cuadernos. Créalo con \'+ Cuaderno\'.</string>
+    <string name="ui_0153" formatted="false">Modo rápido activado</string>
+    <string name="ui_0154" formatted="false">JSON exportado</string>
+    <string name="ui_0155" formatted="false">Importar JSON</string>
+    <string name="ui_0156" formatted="false">Eliminar permanentemente</string>
+    <string name="ui_0157" formatted="false">Eliminar permanentemente</string>
+    <string name="ui_0158" formatted="false">Negrita</string>
+    <string name="ui_0159" formatted="false">Modo avanzado (herramientas avanzadas)</string>
+    <string name="ui_0160" formatted="false">Modo avanzado activado</string>
+    <string name="ui_0161" formatted="false">Comparación</string>
+    <string name="ui_0162" formatted="false">Título de la comparación</string>
+    <string name="ui_0163" formatted="false">Guardado</string>
+    <string name="ui_0164" formatted="false">Guardado • Modo de visualization</string>
+    <string name="ui_0165" formatted="false">Guardar</string>
+    <string name="ui_0166" formatted="false">Guardar y ver</string>
+    <string name="ui_0167" formatted="false">Guardar y cambiar al modo de visualization</string>
+    <string name="ui_0168" formatted="false">Guardar dibujo</string>
+    <string name="ui_0169" formatted="false">Error al guardar: no se pudo escribir la nota en el disco</string>
+    <string name="ui_0170" formatted="false">Personal</string>
+    <string name="ui_0171" formatted="false">Tema oscuro</string>
+    <string name="ui_0172" formatted="false">El gran viaje de una pequeña app de notas. 2026</string>
+    <string name="ui_0173" formatted="false">Rojo</string>
+    <string name="ui_0174" formatted="false">Lista, dibujo, gráfico…</string>
+    <string name="ui_0175" formatted="false">MINE Note</string>
+    <string name="ui_0176" formatted="false">MINE Note back callback</string>
+    <string name="ui_0177" formatted="false">MINE Note v1.0.9-compat
+Karma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.
+Widget\'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.
+Depolama: </string>
+    <string name="ui_0178" formatted="false">Bienvenido a MINE Note</string>
+    <string name="ui_0179" formatted="false">MINE Note — Cuadernos</string>
+    <string name="ui_0180" formatted="false">MINE Note — Notas seleccionadas</string>
+    <string name="ui_0181" formatted="false">Lista con viñetas</string>
+    <string name="ui_0182" formatted="false">Markdown exportado</string>
+    <string name="ui_0183" formatted="false">Azul</string>
+    <string name="ui_0184" formatted="false">Texto</string>
+    <string name="ui_0185" formatted="false">Morado</string>
+    <string name="ui_0186" formatted="false">¿Qué quieres añadir?</string>
+    <string name="ui_0187" formatted="false">Hay un espacio antes de un signo de puntuación.</string>
+    <string name="ui_0188" formatted="false">Título de la nota</string>
+    <string name="ui_0189" formatted="false">Nota no encontrada</string>
+    <string name="ui_0190" formatted="false">Nota no encontrada. Créala con \'+ Nota\'.</string>
+    <string name="ui_0191" formatted="false">Nota restaurada</string>
+    <string name="ui_0192" formatted="false">Nota eliminada permanentemente</string>
+    <string name="ui_0193" formatted="false">Opciones de nota</string>
+    <string name="ui_0194" formatted="false">Nota añadida al widget</string>
+    <string name="ui_0195" formatted="false">Nota quitada del widget</string>
+    <string name="ui_0196" formatted="false">No se pudo cargar la nota</string>
+    <string name="ui_0197" formatted="false">Nota movida a la papelera</string>
+    <string name="ui_0198" formatted="false">Notas</string>
+    <string name="ui_0199" formatted="false">Las notas se guardan localmente en el dispositivo (JSON). Exportación: JSON/Markdown/HTML/ZIP. Importación: copias JSON y ZIP (incluidos adjuntos). El contenido mixture (dibujos SVG, datos de gráficos, tablas) se conserva en JSON/ZIP. Markdown incluye resúmenes de dibujos/gráficos más JSON.</string>
+    <string name="ui_0200" formatted="false">Eliminar nota</string>
+    <string name="ui_0201" formatted="false">Renombrar nota</string>
+    <string name="ui_0202" formatted="false">Lista numerada</string>
+    <string name="ui_0203" formatted="false">Crear</string>
+    <string name="ui_0204" formatted="false">Mediano</string>
+    <string name="ui_0205" formatted="false">Párrafo</string>
+    <string name="ui_0206" formatted="false">Rosa</string>
+    <string name="ui_0207" formatted="false">Color</string>
+    <string name="ui_0208" formatted="false">Amarillo</string>
+    <string name="ui_0209" formatted="false">Fila y columna</string>
+    <string name="ui_0210" formatted="false">Hay espacios innecesarios al final de una línea.</string>
+    <string name="ui_0211" formatted="false">Nivel: </string>
+    <string name="ui_0212" formatted="false">No hay notas seleccionadas</string>
+    <string name="ui_0213" formatted="false">Eliminar</string>
+    <string name="ui_0214" formatted="false">Borrador</string>
+    <string name="ui_0215" formatted="false">Eliminado: </string>
+    <string name="ui_0216" formatted="false">Sistema</string>
+    <string name="ui_0217" formatted="false">Negro</string>
+    <string name="ui_0218" formatted="false">Columna</string>
+    <string name="ui_0219" formatted="false">Columna 1</string>
+    <string name="ui_0220" formatted="false">Columna 2</string>
+    <string name="ui_0221" formatted="false">Tabla</string>
+    <string name="ui_0222" formatted="false">Aceptar</string>
+    <string name="ui_0223" formatted="false">Formato JSON no reconocido</string>
+    <string name="ui_0224" formatted="false">Formato de copia no reconocido</string>
+    <string name="ui_0225" formatted="false">Mover</string>
+    <string name="ui_0226" formatted="false">Se encontró una palabra repetida.</string>
+    <string name="ui_0227" formatted="false">Limpiar</string>
+    <string name="ui_0228" formatted="false">Naranja</string>
+    <string name="ui_0229" formatted="false">Exportar todas las notas como JSON</string>
+    <string name="ui_0230" formatted="false">Hacer copia ZIP de todas las notas (incluidos adjuntos)</string>
+    <string name="ui_0231" formatted="false">Tipo:</string>
+    <string name="ui_0232" formatted="false">Tipo: </string>
+    <string name="ui_0233" formatted="false">Turco</string>
+    <string name="ui_0234" formatted="false">Revisa el uso de caracteres turcos (Türkiye, İstanbul).</string>
+    <string name="ui_0235" formatted="false">Aplicar</string>
+    <string name="ui_0236" formatted="false">Crea un cuaderno en la aplicación</string>
+    <string name="ui_0237" formatted="false">Predeterminado</string>
+    <string name="ui_0238" formatted="false">Datos y exportación</string>
+    <string name="ui_0239" formatted="false">Vídeo</string>
+    <string name="ui_0240" formatted="false">Descripción del video</string>
+    <string name="ui_0241" formatted="false">No se pudo abrir el video: </string>
+    <string name="ui_0242" formatted="false">Video añadido</string>
+    <string name="ui_0243" formatted="false">No se puede reproducir el video</string>
+    <string name="ui_0244" formatted="false">Vídeo: </string>
+    <string name="ui_0245" formatted="false">Añade un espacio después de la coma.</string>
+    <string name="ui_0246" formatted="false">Color de acento</string>
+    <string name="ui_0247" formatted="false">Añadir/quitar widget</string>
+    <string name="ui_0248" formatted="false">Tareas</string>
+    <string name="ui_0249" formatted="false">Empieza a escribir...</string>
+    <string name="ui_0250" formatted="false">Texto / título</string>
+    <string name="ui_0251" formatted="false">Corrector ortográfico</string>
+    <string name="ui_0252" formatted="false">Corrector ortográfico (sin conexión)</string>
+    <string name="ui_0253" formatted="false">Corrector ortográfico: el texto está vacío.</string>
+    <string name="ui_0254" formatted="false">Corrector ortográfico: no se encontraron problemas</string>
+    <string name="ui_0255" formatted="false">Corrector ortográfico: no se encontraron problemas (control básico sin conexión).</string>
+    <string name="ui_0256" formatted="false">Sugerencias ortográficas:
+</string>
+    <string name="ui_0257" formatted="false">Nuevo</string>
+    <string name="ui_0258" formatted="false">Nuevo cuaderno</string>
+    <string name="ui_0259" formatted="false">Nueva nota</string>
+    <string name="ui_0260" formatted="false">Renombrar</string>
+    <string name="ui_0261" formatted="false">Verde</string>
+    <string name="ui_0262" formatted="false">ZIP (JSON+adjuntos)</string>
+    <string name="ui_0263" formatted="false">No se pudo abrir el ZIP</string>
+    <string name="ui_0264" formatted="false">ZIP exportado</string>
+    <string name="ui_0265" formatted="false">No se encontró JSON de copia en el ZIP</string>
+    <string name="ui_0266" formatted="false">Copia ZIP exportada</string>
+    <string name="ui_0267" formatted="false">Importar copia ZIP</string>
+    <string name="ui_0268" formatted="false">[ 	]+([,.!?;:])</string>
+    <string name="ui_0269" formatted="false">[ 	]+(\r?\n)</string>
+    <string name="ui_0270" formatted="false">[ \t]+([,.!?;:])</string>
+    <string name="ui_0271" formatted="false">[ \t]+(\r?\n)</string>
+    <string name="ui_0272" formatted="false">[.!?][A-Za-zÇĞİÖŞÜçğıöşü]</string>
+    <string name="ui_0273" formatted="false">[Gráfico] </string>
+    <string name="ui_0274" formatted="false">[Imagen] </string>
+    <string name="ui_0275" formatted="false">[Comparación] </string>
+    <string name="ui_0276" formatted="false">[Tabla] </string>
+    <string name="ui_0277" formatted="false">[Vídeo] </string>
+    <string name="ui_0278" formatted="false">[^a-zA-Z0-9._ -]</string>
+    <string name="ui_0279" formatted="false">[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]
+
+```svg
+</string>
+    <string name="ui_0280" formatted="false">[Dibujo] </string>
+    <string name="ui_0281" formatted="false">\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0282" formatted="false">\b(birşey|birşeyler|hiçbirşey|herşey)\b</string>
+    <string name="ui_0283" formatted="false">\b(tesekkurler|tşk)\b</string>
+    <string name="ui_0284" formatted="false">] </string>
+    <string name="ui_0285" formatted="false">dd MMM yyyy HH:mm</string>
+    <string name="ui_0286" formatted="false">etiqueta1, etiqueta2</string>
+    <string name="ui_0287" formatted="false">| </string>
+    <string name="ui_0288" formatted="false">Dibujo</string>
+    <string name="ui_0289" formatted="false">El dibujo se incrusta en la nota como SVG (portable).</string>
+    <string name="ui_0290" formatted="false">Dibujo guardado</string>
+    <string name="ui_0291" formatted="false">Papelera</string>
+    <string name="ui_0292" formatted="false">Papelera</string>
+    <string name="ui_0293" formatted="false">Papelera (eliminación automática a los 5 días)</string>
+    <string name="ui_0294" formatted="false">Vaciar papelera</string>
+    <string name="ui_0295" formatted="false">La papelera está vacía.</string>
+    <string name="ui_0296" formatted="false">Mover a la papelera</string>
+    <string name="ui_0297" formatted="false">Todas las notas de la papelera se eliminarán permanentemente. Esta acción no se puede deshacer.</string>
+    <string name="ui_0298" formatted="false">Aplicar sugerencias</string>
+    <string name="ui_0299" formatted="false">Propiedad</string>
+    <string name="ui_0300" formatted="false">Se encontraron tres o más espacios consecutivos.</string>
+    <string name="ui_0301" formatted="false">Avanzar</string>
+    <string name="ui_0302" formatted="false">Fina</string>
+    <string name="ui_0303" formatted="false">Cancelar</string>
+    <string name="ui_0304" formatted="false">Modo de visualization</string>
+    <string name="ui_0305" formatted="false">Importar</string>
+    <string name="ui_0306" formatted="false">Añadir contenido</string>
+    <string name="ui_0307" formatted="false">La operación falló: </string>
+    <string name="ui_0308" formatted="false">Ruso</string>
+    <string name="ui_0309" formatted="false">• </string>
+    <string name="ui_0310" formatted="false">• ...y </string>
+    <string name="ui_0311" formatted="false">★ </string>
+    <string name="ui_0312" formatted="false">☐ </string>
+    <string name="ui_0313" formatted="false">☑ </string>
+    <string name="ui_0314" formatted="false">✎ Editar</string>
+    <string name="ui_0315" formatted="false">✓ Listo</string>
+    <string name="ui_0316" formatted="false">🎉 Modo oculto de MINE Note!</string>
+    <string name="ui_0317" formatted="false">💜 MINE Note</string>
+    <string name="ui_0318" formatted="false">🚀 Modo de nota rápida!</string>
+</resources>

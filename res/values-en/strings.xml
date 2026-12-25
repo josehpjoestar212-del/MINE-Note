@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MINE Note</string>
+    <string name="widget_notebooks_label">MINE Note — Defterler</string>
+    <string name="widget_notes_label">MINE Note — Seçili notlar</string>
+    <string name="ui_0001" formatted="false">
+- Değerler: </string>
+    <string name="ui_0002" formatted="false">
+&gt; </string>
+    <string name="ui_0003" formatted="false">
+| </string>
+    <string name="ui_0004" formatted="false"> </string>
+    <string name="ui_0005" formatted="false">  |  </string>
+    <string name="ui_0006" formatted="false"> (</string>
+    <string name="ui_0007" formatted="false"> (imported)</string>
+    <string name="ui_0008" formatted="false"> days left</string>
+    <string name="ui_0009" formatted="false"> note</string>
+    <string name="ui_0010" formatted="false"> notes imported from ZIP</string>
+    <string name="ui_0011" formatted="false"> note imported</string>
+    <string name="ui_0012" formatted="false"> note permanently deleted</string>
+    <string name="ui_0013" formatted="false"> {3,}</string>
+    <string name="ui_0014" formatted="false"> | </string>
+    <string name="ui_0015" formatted="false"> öneri daha.</string>
+    <string name="ui_0016" formatted="false"> • </string>
+    <string name="ui_0017" formatted="false"># </string>
+    <string name="ui_0018" formatted="false">### </string>
+    <string name="ui_0019" formatted="false">$1 $2</string>
+    <string name="ui_0020" formatted="false">\' fill=\'none\' stroke=\'</string>
+    <string name="ui_0021" formatted="false">\' height=\'</string>
+    <string name="ui_0022" formatted="false">\' will be permanently deleted. This cannot be undone!</string>
+    <string name="ui_0023" formatted="false">\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/&gt;</string>
+    <string name="ui_0024" formatted="false">\' stroke-width=\'</string>
+    <string name="ui_0025" formatted="false">\' and its notes be deleted?</string>
+    <string name="ui_0026" formatted="false">\' viewBox=\'0 0 </string>
+    <string name="ui_0027" formatted="false">\' will be moved to trash (can be restored within 5 days).</string>
+    <string name="ui_0028" formatted="false">\'bir şey\' / \'hiçbir şey\' / \'her şey\' should be written separately.</string>
+    <string name="ui_0029" formatted="false">Use \'teşekkürler\' or \'teşekkür ederim\'.</string>
+    <string name="ui_0030" formatted="false">(?iu)\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0031" formatted="false">([.!?])([A-Za-zÇĞİÖŞÜçğıöşü])</string>
+    <string name="ui_0032" formatted="false">(empty list)</string>
+    <string name="ui_0033" formatted="false">(empty note)</string>
+    <string name="ui_0034" formatted="false">(empty table)</string>
+    <string name="ui_0035" formatted="false">(no image)</string>
+    <string name="ui_0036" formatted="false">(video file not found)</string>
+    <string name="ui_0037" formatted="false">(no video)</string>
+    <string name="ui_0038" formatted="false">(no drawing)</string>
+    <string name="ui_0039" formatted="false">+  Add content</string>
+    <string name="ui_0040" formatted="false">+ Notebook</string>
+    <string name="ui_0041" formatted="false">+ Note</string>
+    <string name="ui_0042" formatted="false">+ Row</string>
+    <string name="ui_0043" formatted="false">+ Column</string>
+    <string name="ui_0044" formatted="false">+ Item</string>
+    <string name="ui_0045" formatted="false">, </string>
+    <string name="ui_0046" formatted="false">, $1</string>
+    <string name="ui_0047" formatted="false">- </string>
+    <string name="ui_0048" formatted="false">- Tags: </string>
+    <string name="ui_0049" formatted="false">- Row</string>
+    <string name="ui_0050" formatted="false">- [</string>
+    <string name="ui_0051" formatted="false">--- | </string>
+    <string name="ui_0052" formatted="false">. </string>
+    <string name="ui_0053" formatted="false">Automatically deleted after 5 days</string>
+    <string name="ui_0054" formatted="false">&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=\'utf-8\'&gt;&lt;meta name=\'viewport\' content=\'width=device-width,initial-scale=1\'&gt;</string>
+    <string name="ui_0055" formatted="false">&lt;/h3&gt;&lt;p&gt;Type: </string>
+    <string name="ui_0056" formatted="false">&lt;/p&gt;&lt;p&gt;Values: </string>
+    <string name="ui_0057" formatted="false">&lt;/p&gt;&lt;p&gt;Tags: </string>
+    <string name="ui_0058" formatted="false">&lt;div class=\'block\'&gt;</string>
+    <string name="ui_0059" formatted="false">&lt;div class=\'meta\'&gt;Tags: </string>
+    <string name="ui_0060" formatted="false">&lt;div&gt;[Drawing]&lt;/div&gt;</string>
+    <string name="ui_0061" formatted="false">&lt;p&gt;&lt;a href=\'</string>
+    <string name="ui_0062" formatted="false">&lt;path d=\'</string>
+    <string name="ui_0063" formatted="false">&lt;rect width=\'100%\' height=\'100%\' fill=\'</string>
+    <string name="ui_0064" formatted="false">&lt;style&gt;body{font-family:sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.5;color:#1c1b1f}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #cac4d0;padding:6px}th{background:#eaddff}.block{margin:12px 0}.meta{color:#49454f;font-size:13px}img{max-width:100%;height:auto}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</string>
+    <string name="ui_0065" formatted="false">&lt;svg xmlns=\'http://www.w3.org/2000/svg\' width=\'</string>
+    <string name="ui_0066" formatted="false">&gt; </string>
+    <string name="ui_0067" formatted="false">Rename</string>
+    <string name="ui_0068" formatted="false">Untitled notebook</string>
+    <string name="ui_0069" formatted="false">Untitled note</string>
+    <string name="ui_0070" formatted="false">Quote</string>
+    <string name="ui_0071" formatted="false">Quote...</string>
+    <string name="ui_0072" formatted="false">Search...</string>
+    <string name="ui_0073" formatted="false">Settings</string>
+    <string name="ui_0074" formatted="false">Divider</string>
+    <string name="ui_0075" formatted="false">Open</string>
+    <string name="ui_0076" formatted="false">Link</string>
+    <string name="ui_0077" formatted="false">Link could not be opened</string>
+    <string name="ui_0078" formatted="false">Link title</string>
+    <string name="ui_0079" formatted="false">Title</string>
+    <string name="ui_0080" formatted="false">Title...</string>
+    <string name="ui_0081" formatted="false">Seven taps on the title... You found it! ✨</string>
+    <string name="ui_0082" formatted="false">White</string>
+    <string name="ui_0083" formatted="false">Open a note and choose \'Add to widget\'</string>
+    <string name="ui_0084" formatted="false">Create a note</string>
+    <string name="ui_0085" formatted="false">Add a drawing</string>
+    <string name="ui_0086" formatted="false">Block color</string>
+    <string name="ui_0087" formatted="false">Delete block</string>
+    <string name="ui_0088" formatted="false">Empty note. Tap \'✎ Edit\' to edit it.</string>
+    <string name="ui_0089" formatted="false">Empty note. Add a block from above.</string>
+    <string name="ui_0090" formatted="false">Safe corrections such as spaces and punctuation will be applied. Turkish character conversion will not be done. Continue?</string>
+    <string name="ui_0091" formatted="false">Delete this block?</string>
+    <string name="ui_0092" formatted="false">This note app can keep text, lists, tables, drawings, charts and comparison blocks in the same note.</string>
+    <string name="ui_0093" formatted="false">Cyan</string>
+    <string name="ui_0094" formatted="false">There is a missing space after the end of a sentence.</string>
+    <string name="ui_0095" formatted="false">Notebook</string>
+    <string name="ui_0096" formatted="false">Notebook name</string>
+    <string name="ui_0097" formatted="false">No notebooks</string>
+    <string name="ui_0098" formatted="false">Move to notebook</string>
+    <string name="ui_0099" formatted="false">Delete notebook</string>
+    <string name="ui_0100" formatted="false">Rename notebook</string>
+    <string name="ui_0101" formatted="false">Notebooks</string>
+    <string name="ui_0102" formatted="false">Notebooks and notes</string>
+    <string name="ui_0103" formatted="false">Your notebooks</string>
+    <string name="ui_0104" formatted="false">Unsupported block: </string>
+    <string name="ui_0105" formatted="false">Values (separate with commas, numbers):</string>
+    <string name="ui_0106" formatted="false">Language</string>
+    <string name="ui_0107" formatted="false">Language changed</string>
+    <string name="ui_0108" formatted="false">Choose language</string>
+    <string name="ui_0109" formatted="false">Language: </string>
+    <string name="ui_0110" formatted="false">Other</string>
+    <string name="ui_0111" formatted="false">Other content types</string>
+    <string name="ui_0112" formatted="false">File could not be opened</string>
+    <string name="ui_0113" formatted="false">Four times up... Hidden sorting opened!</string>
+    <string name="ui_0114" formatted="false">Edit</string>
+    <string name="ui_0115" formatted="false">Edit mode</string>
+    <string name="ui_0116" formatted="false">Switch to edit mode</string>
+    <string name="ui_0117" formatted="false">Export</string>
+    <string name="ui_0118" formatted="false">Export...</string>
+    <string name="ui_0119" formatted="false">English</string>
+    <string name="ui_0120" formatted="false">Spanish</string>
+    <string name="ui_0121" formatted="false">Edit tags</string>
+    <string name="ui_0122" formatted="false">Tags</string>
+    <string name="ui_0123" formatted="false">Tags (separate with commas):</string>
+    <string name="ui_0124" formatted="false">Tags (comma-separated)</string>
+    <string name="ui_0125" formatted="false">Tags: </string>
+    <string name="ui_0126" formatted="false">Yes</string>
+    <string name="ui_0127" formatted="false">Favorite</string>
+    <string name="ui_0128" formatted="false">Favorite-</string>
+    <string name="ui_0129" formatted="false">Favorite</string>
+    <string name="ui_0130" formatted="false">Toggle favorite</string>
+    <string name="ui_0131" formatted="false">Price</string>
+    <string name="ui_0132" formatted="false">Photo/video</string>
+    <string name="ui_0133" formatted="false">Photo added</string>
+    <string name="ui_0134" formatted="false">Add photo or video</string>
+    <string name="ui_0135" formatted="false">To add a photo/video, use \'+ Add content\' → \'Photo/video\'.</string>
+    <string name="ui_0136" formatted="false">Undo</string>
+    <string name="ui_0137" formatted="false">Restore</string>
+    <string name="ui_0138" formatted="false">Temporary folder could not be created</string>
+    <string name="ui_0139" formatted="false">Chart</string>
+    <string name="ui_0140" formatted="false">Chart title</string>
+    <string name="ui_0141" formatted="false">Chart data</string>
+    <string name="ui_0142" formatted="false">No chart data</string>
+    <string name="ui_0143" formatted="false">Gray</string>
+    <string name="ui_0144" formatted="false">Image</string>
+    <string name="ui_0145" formatted="false">Image caption</string>
+    <string name="ui_0146" formatted="false">Image: </string>
+    <string name="ui_0147" formatted="false">Appearance</string>
+    <string name="ui_0148" formatted="false">Apply safe corrections</string>
+    <string name="ui_0149" formatted="false">Safe spelling corrections applied</string>
+    <string name="ui_0150" formatted="false">HTML exported</string>
+    <string name="ui_0151" formatted="false">About</string>
+    <string name="ui_0152" formatted="false">No notebooks yet. Create one with \'+ Notebook\'.</string>
+    <string name="ui_0153" formatted="false">Quick mode on</string>
+    <string name="ui_0154" formatted="false">JSON exported</string>
+    <string name="ui_0155" formatted="false">Import JSON</string>
+    <string name="ui_0156" formatted="false">Delete permanently</string>
+    <string name="ui_0157" formatted="false">Delete permanently</string>
+    <string name="ui_0158" formatted="false">Bold</string>
+    <string name="ui_0159" formatted="false">Advanced mode (advanced tools)</string>
+    <string name="ui_0160" formatted="false">Advanced mode on</string>
+    <string name="ui_0161" formatted="false">Comparison</string>
+    <string name="ui_0162" formatted="false">Comparison title</string>
+    <string name="ui_0163" formatted="false">Saved</string>
+    <string name="ui_0164" formatted="false">Saved • View mode</string>
+    <string name="ui_0165" formatted="false">Save</string>
+    <string name="ui_0166" formatted="false">Save and view</string>
+    <string name="ui_0167" formatted="false">Save and switch to view mode</string>
+    <string name="ui_0168" formatted="false">Save drawing</string>
+    <string name="ui_0169" formatted="false">Save error: the note could not be written to disk</string>
+    <string name="ui_0170" formatted="false">Personal</string>
+    <string name="ui_0171" formatted="false">Dark theme</string>
+    <string name="ui_0172" formatted="false">The big journey of a small note app. 2026</string>
+    <string name="ui_0173" formatted="false">Red</string>
+    <string name="ui_0174" formatted="false">List, drawing, chart…</string>
+    <string name="ui_0175" formatted="false">MINE Note</string>
+    <string name="ui_0176" formatted="false">MINE Note back callback</string>
+    <string name="ui_0177" formatted="false">MINE Note v1.0.9-compat
+Karma içerikli notlar: metin, liste, tablo, çizim (SVG), grafik, karşılaştırma, fotoğraf/video, bağlantı.
+Widget\'lar: seçili notlar ve defterler. Blok renkleri, çöp kutusu, düzenleme/izleme modları. Android 6+ destek.
+Depolama: </string>
+    <string name="ui_0178" formatted="false">Welcome to MINE Note</string>
+    <string name="ui_0179" formatted="false">MINE Note — Notebooks</string>
+    <string name="ui_0180" formatted="false">MINE Note — Selected notes</string>
+    <string name="ui_0181" formatted="false">Bullet list</string>
+    <string name="ui_0182" formatted="false">Markdown exported</string>
+    <string name="ui_0183" formatted="false">Blue</string>
+    <string name="ui_0184" formatted="false">Text</string>
+    <string name="ui_0185" formatted="false">Purple</string>
+    <string name="ui_0186" formatted="false">What would you like to add?</string>
+    <string name="ui_0187" formatted="false">There is a space before a punctuation mark.</string>
+    <string name="ui_0188" formatted="false">Note title</string>
+    <string name="ui_0189" formatted="false">Note not found</string>
+    <string name="ui_0190" formatted="false">Note not found. Create one with \'+ Note\'.</string>
+    <string name="ui_0191" formatted="false">Note restored</string>
+    <string name="ui_0192" formatted="false">Note permanently deleted</string>
+    <string name="ui_0193" formatted="false">Note options</string>
+    <string name="ui_0194" formatted="false">Note added to widget</string>
+    <string name="ui_0195" formatted="false">Note removed from widget</string>
+    <string name="ui_0196" formatted="false">Note could not be loaded</string>
+    <string name="ui_0197" formatted="false">Note moved to trash</string>
+    <string name="ui_0198" formatted="false">Notes</string>
+    <string name="ui_0199" formatted="false">Notes are stored locally on the device (JSON). Export: JSON/Markdown/HTML/ZIP. Import: JSON and ZIP backups (including attachments). Mixed content (SVG drawings, chart data, tables) is preserved in JSON/ZIP. Markdown includes drawing/chart summaries plus JSON.</string>
+    <string name="ui_0200" formatted="false">Delete note</string>
+    <string name="ui_0201" formatted="false">Rename note</string>
+    <string name="ui_0202" formatted="false">Numbered list</string>
+    <string name="ui_0203" formatted="false">Create</string>
+    <string name="ui_0204" formatted="false">Medium</string>
+    <string name="ui_0205" formatted="false">Paragraph</string>
+    <string name="ui_0206" formatted="false">Pink</string>
+    <string name="ui_0207" formatted="false">Color</string>
+    <string name="ui_0208" formatted="false">Yellow</string>
+    <string name="ui_0209" formatted="false">Row &amp; column</string>
+    <string name="ui_0210" formatted="false">There is unnecessary whitespace at the end of a line.</string>
+    <string name="ui_0211" formatted="false">Level: </string>
+    <string name="ui_0212" formatted="false">No notes selected</string>
+    <string name="ui_0213" formatted="false">Delete</string>
+    <string name="ui_0214" formatted="false">Eraser</string>
+    <string name="ui_0215" formatted="false">Deleted: </string>
+    <string name="ui_0216" formatted="false">System</string>
+    <string name="ui_0217" formatted="false">Black</string>
+    <string name="ui_0218" formatted="false">Column</string>
+    <string name="ui_0219" formatted="false">Column 1</string>
+    <string name="ui_0220" formatted="false">Column 2</string>
+    <string name="ui_0221" formatted="false">Table</string>
+    <string name="ui_0222" formatted="false">OK</string>
+    <string name="ui_0223" formatted="false">Unrecognized JSON format</string>
+    <string name="ui_0224" formatted="false">Unrecognized backup format</string>
+    <string name="ui_0225" formatted="false">Move</string>
+    <string name="ui_0226" formatted="false">Repeated word found.</string>
+    <string name="ui_0227" formatted="false">Clear</string>
+    <string name="ui_0228" formatted="false">Orange</string>
+    <string name="ui_0229" formatted="false">Export all notes as JSON</string>
+    <string name="ui_0230" formatted="false">Back up all notes as ZIP (including attachments)</string>
+    <string name="ui_0231" formatted="false">Type:</string>
+    <string name="ui_0232" formatted="false">Type: </string>
+    <string name="ui_0233" formatted="false">Turkish</string>
+    <string name="ui_0234" formatted="false">Check Turkish character usage (Türkiye, İstanbul).</string>
+    <string name="ui_0235" formatted="false">Apply</string>
+    <string name="ui_0236" formatted="false">Create a notebook in the app</string>
+    <string name="ui_0237" formatted="false">Default</string>
+    <string name="ui_0238" formatted="false">Data and export</string>
+    <string name="ui_0239" formatted="false">Video</string>
+    <string name="ui_0240" formatted="false">Video caption</string>
+    <string name="ui_0241" formatted="false">Video could not be opened: </string>
+    <string name="ui_0242" formatted="false">Video added</string>
+    <string name="ui_0243" formatted="false">Video cannot be played</string>
+    <string name="ui_0244" formatted="false">Video: </string>
+    <string name="ui_0245" formatted="false">Add a space after the comma.</string>
+    <string name="ui_0246" formatted="false">Accent color</string>
+    <string name="ui_0247" formatted="false">Add/remove widget</string>
+    <string name="ui_0248" formatted="false">To-do</string>
+    <string name="ui_0249" formatted="false">Start typing...</string>
+    <string name="ui_0250" formatted="false">Text / heading</string>
+    <string name="ui_0251" formatted="false">Spell check</string>
+    <string name="ui_0252" formatted="false">Spell check (offline)</string>
+    <string name="ui_0253" formatted="false">Spell check: text is empty.</string>
+    <string name="ui_0254" formatted="false">Spell check: no issues found</string>
+    <string name="ui_0255" formatted="false">Spell check: no issues found (basic offline check).</string>
+    <string name="ui_0256" formatted="false">Spelling suggestions:
+</string>
+    <string name="ui_0257" formatted="false">New</string>
+    <string name="ui_0258" formatted="false">New notebook</string>
+    <string name="ui_0259" formatted="false">New note</string>
+    <string name="ui_0260" formatted="false">Rename</string>
+    <string name="ui_0261" formatted="false">Green</string>
+    <string name="ui_0262" formatted="false">ZIP (JSON+attachments)</string>
+    <string name="ui_0263" formatted="false">ZIP could not be opened</string>
+    <string name="ui_0264" formatted="false">ZIP exported</string>
+    <string name="ui_0265" formatted="false">Backup JSON not found in ZIP</string>
+    <string name="ui_0266" formatted="false">ZIP backup exported</string>
+    <string name="ui_0267" formatted="false">Import ZIP backup</string>
+    <string name="ui_0268" formatted="false">[ 	]+([,.!?;:])</string>
+    <string name="ui_0269" formatted="false">[ 	]+(\r?\n)</string>
+    <string name="ui_0270" formatted="false">[ \t]+([,.!?;:])</string>
+    <string name="ui_0271" formatted="false">[ \t]+(\r?\n)</string>
+    <string name="ui_0272" formatted="false">[.!?][A-Za-zÇĞİÖŞÜçğıöşü]</string>
+    <string name="ui_0273" formatted="false">[Chart] </string>
+    <string name="ui_0274" formatted="false">[Image] </string>
+    <string name="ui_0275" formatted="false">[Comparison] </string>
+    <string name="ui_0276" formatted="false">[Table] </string>
+    <string name="ui_0277" formatted="false">[Video] </string>
+    <string name="ui_0278" formatted="false">[^a-zA-Z0-9._ -]</string>
+    <string name="ui_0279" formatted="false">[Çizim SVG gömülü - JSON/ZIP dışa aktarmada tam veri korunur]
+
+```svg
+</string>
+    <string name="ui_0280" formatted="false">[Drawing] </string>
+    <string name="ui_0281" formatted="false">\b([\p{L}\p{N}_]+)[ \t]+\1\b</string>
+    <string name="ui_0282" formatted="false">\b(birşey|birşeyler|hiçbirşey|herşey)\b</string>
+    <string name="ui_0283" formatted="false">\b(tesekkurler|tşk)\b</string>
+    <string name="ui_0284" formatted="false">] </string>
+    <string name="ui_0285" formatted="false">dd MMM yyyy HH:mm</string>
+    <string name="ui_0286" formatted="false">tag1, tag2</string>
+    <string name="ui_0287" formatted="false">| </string>
+    <string name="ui_0288" formatted="false">Drawing</string>
+    <string name="ui_0289" formatted="false">The drawing is embedded in the note as SVG (portable).</string>
+    <string name="ui_0290" formatted="false">Drawing saved</string>
+    <string name="ui_0291" formatted="false">Trash</string>
+    <string name="ui_0292" formatted="false">Trash</string>
+    <string name="ui_0293" formatted="false">Trash (automatic deletion after 5 days)</string>
+    <string name="ui_0294" formatted="false">Empty trash</string>
+    <string name="ui_0295" formatted="false">Trash is empty.</string>
+    <string name="ui_0296" formatted="false">Move to trash</string>
+    <string name="ui_0297" formatted="false">All notes in trash will be permanently deleted. This cannot be undone!</string>
+    <string name="ui_0298" formatted="false">Apply suggestions</string>
+    <string name="ui_0299" formatted="false">Property</string>
+    <string name="ui_0300" formatted="false">Three or more consecutive spaces found.</string>
+    <string name="ui_0301" formatted="false">Move forward</string>
+    <string name="ui_0302" formatted="false">Thin</string>
+    <string name="ui_0303" formatted="false">Cancel</string>
+    <string name="ui_0304" formatted="false">View mode</string>
+    <string name="ui_0305" formatted="false">Import</string>
+    <string name="ui_0306" formatted="false">Add content</string>
+    <string name="ui_0307" formatted="false">Operation failed: </string>
+    <string name="ui_0308" formatted="false">Russian</string>
+    <string name="ui_0309" formatted="false">• </string>
+    <string name="ui_0310" formatted="false">• ...and </string>
+    <string name="ui_0311" formatted="false">★ </string>
+    <string name="ui_0312" formatted="false">☐ </string>
+    <string name="ui_0313" formatted="false">☑ </string>
+    <string name="ui_0314" formatted="false">✎ Edit</string>
+    <string name="ui_0315" formatted="false">✓ Done</string>
+    <string name="ui_0316" formatted="false">🎉 MINE Note hidden mode!</string>
+    <string name="ui_0317" formatted="false">💜 MINE Note</string>
+    <string name="ui_0318" formatted="false">🚀 Quick note mode!</string>
+</resources>

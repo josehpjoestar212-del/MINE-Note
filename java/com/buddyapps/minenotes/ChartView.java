@@ -82,7 +82,7 @@ public class ChartView extends View {
             y += dp(10);
         }
         if (values.isEmpty()) {
-            c.drawText("Grafik verisi yok", pad, y + dp(20), textPaint);
+            c.drawText(I18n.t("Grafik verisi yok"), pad, y + dp(20), textPaint);
             return;
         }
         if ("pie".equals(chartType)) drawPie(c, pad, y + dp(8), getWidth()-pad*2, getHeight()-y-dp(16));
@@ -167,7 +167,7 @@ public class ChartView extends View {
             if (legendY < top + height) {
                 c.drawRect(legendX, legendY-dp(8), legendX+dp(10), legendY+dp(2), paint);
                 Paint lp = new Paint(textPaint); lp.setTextSize(dp(10));
-                String txt = label(i) + " (" + formatVal(values.get(i)) + ")";
+                String txt = label(i) + I18n.t(" (") + formatVal(values.get(i)) + ")";
                 c.drawText(txt, legendX + dp(14), legendY, lp);
                 legendY += dp(16);
             }

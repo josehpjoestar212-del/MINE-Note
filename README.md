@@ -1,111 +1,42 @@
-# MINE Note
+# MINE Note V1 — Lightweight Edition
 
-Bu proje tamamen benim keyfime göre yapılmış, keyfi giden bir hobi projesidir; AI desteğiyle yapılmıştır.
+**Simple to start. Capable when needed.**
 
-Android için hafif, çevrimdışı çalışan, blok tabanlı bir not uygulaması.
-Metin, liste, tablo, çizim, grafik, karşılaştırma, fotoğraf/video ve bağlantı
-bloklarını aynı not içinde bir arada tutar. Saf Java + Android View framework
-ile yazılmıştır; üçüncü taraf kütüphane bağımlılığı yoktur (APK ~95 KB).
+MINE Note V1 is a small, offline-first note-taking app for Android. It is intended for users who prefer a lightweight, simple application with essential note-taking tools and minimal resource use.
 
-## Proje Hakkında
+This is a personal hobby project developed with AI agent assistance. The project owner guided feature decisions, project direction, design decisions, and testing.
 
-MINE Note, Android için geliştirilmiş hafif ve pratik bir not uygulamasıdır. Metin, liste, tablo, çizim, grafik, karşılaştırma ve fotoğraf/video gibi farklı içerikleri aynı not içinde bir araya getirebilir; hızlı ve kapsamlı kullanım seçenekleri sunar.
+## Main features
 
-Veriler cihazda saklanır ve uygulama çevrimdışı çalışmaya odaklanır. Gereksiz bağımlılıklardan uzak, sade bir yapıda tasarlanmıştır; amacı, kullanıcının kendi notları üzerinde denetim sahibi olmasını kolaylaştırmaktır.
+- Notebooks and notes with local JSON storage and atomic saves
+- Block-based editing for text, headings, lists, tables, drawings, charts, comparisons, links, and dividers
+- Photo/video attachments and drawing support
+- JSON, ZIP, Markdown, and HTML export; JSON and ZIP import
+- Selected-note and notebook widgets
+- Light/dark appearance and accent-color options
+- Turkish, English, Spanish, and Russian language support
 
-## Temel özellikler
+V1 deliberately avoids the audio, PDF, and reminder systems provided by V2. It focuses on a smaller and simpler note-taking experience.
 
-- **Karma içerik blokları**: paragraf, başlık, madde/numaralı/yapılacak listesi,
-  alıntı, tablo, karşılaştırma, bağlantı, ayırıcı, fotoğraf/video, çizim (SVG),
-  grafik (çubuk/çizgi/pasta) — hepsi aynı notta sıralanabilir ve taşınabilir.
-- **Düzenleme / izleme modu**: not izleme modunda açılır; kaydedince izlemeye
-  döner. İzleme modunda bloklar taşınamaz ve kendi renkleriyle gösterilmez.
-- **Blok renkleri**: her blok için uygulama vurgu renginden bağımsız arka plan rengi.
-- **Defterler**: notları defterlere ayırma, taşıma, yeniden adlandırma, favoriler,
-  arama (Türkçe karakter duyarlı: "istanbul" → "İstanbul" notunu bulur).
-- **Çöp kutusu**: silinen notlar 5 gün saklanır; süre dolunca otomatik kalıcı
-  silinir. Not başına geri yükleme ve onaylı "Çöp Kutusunu Temizle" vardır.
-- **Çizim**: parmakla çizim, renk/kalınlık/silgi, geri al/yinele, SVG olarak saklama.
-- **Otomatik kayıt**: yazarken 800 ms debounce + uygulama arka plana geçince
-  kayıt; `.bak` yedeğiyle atomik dosya yazımı.
-- **Widget'lar**: seçili notları gösteren widget ve defter listesi widget'ı.
-- **Koyu tema + dinamik/özel vurgu rengi**, Material 3 Expressive tarzı yüzeyler.
-- **Yazım denetimi**: çevrimdışı, kural tabanlı; URL/e-posta/sürüm numaralarını
-  bozmadan öneri üretir.
+## Android and language support
 
-## Desteklenen Android sürümleri
+- Minimum Android version: **Android 6 / API 23**
+- Target SDK: **37** (the release was built with the available API 36 Android SDK)
+- Supported languages: **Turkish, English, Spanish, Russian**
+- Compatibility with every Android version from 6 through 17 has not been verified on a device. Build success is not a substitute for device testing.
 
-- En düşük: Android 10 (API 29) — Hedef SDK: 36.
+## Download and installation
 
-## Kurulum
+1. Open the [MINE Note V1 release](https://github.com/ramazanefetoptasli144-dotcom/mine-note/releases/tag/v1.1.1).
+2. Download `MINE-Note-V1-1.1.1.apk`.
+3. Open the APK on your Android device and allow installation from this source if Android asks for permission.
 
-1. [Releases](../../releases) sayfasından en son APK'yı indirin
-   (örn. `MINE-Note-v1.0.10.apk`).
-2. APK'yı açın; Android "bilinmeyen kaynak" uyarısı verirse bu dosyaya özel
-   olarak kurulum izni verin.
+Back up your notes before switching between MINE Note editions. Both editions currently use the package identifier `com.buddyapps.minenotes`; they are separate source and release lines, but they are not side-by-side installable packages.
 
-Kaynaktan derlemek için: bu proje telefonda çalışan hafif bir araç zinciriyle
-(`aapt2` + `javac` + `d8` + `apksigner`, Gradle yok) derlenir. Ayrıntılar
-`docs/` altındaki raporlardadır. Standart bir Android Studio projesi değildir;
-kaynak `java/`, kaynaklar `res/` klasörlerindedir.
+## Privacy and offline-first design
 
-## Kullanım
+Notes and attachments are stored in the app's private, on-device storage. The app does not require an account or an internet connection for basic note taking. It does not include advertising, analytics, or a third-party SDK. Export and import use Android's document picker rather than broad storage permissions.
 
-- **Not oluşturma**: bir defter açın, alt bardaki büyük "＋" düğmesiyle not
-  ekleyin. Düzenleme modunda "＋ İçerik ekle" ile blok ekleyin.
-- **Mod değiştirme**: sağ üstteki "✓ Bitir" kaydedip izleme moduna geçirir;
-  "✎ Düzenle" geri döndürür. Diğer işlemler (dışa aktar, widget, silme) "⋯" menüsünde.
-- **Widget**: bir notu widget'a almak için notu açıp "⋯ > Widget'a ekle/çıkar" kullanın.
+## License
 
-## Yedekleme ve içe/dışa aktarma
-
-- Dışa aktarma: **JSON** (tek not + tüm yedek), **Markdown**, **HTML**, **ZIP**
-  (ekler ve çizim SVG'leri dahil).
-- İçe aktarma: **JSON** ve **ZIP** yedekleri. İçe aktarma tekildir; aynı yedek
-  iki kez yüklenmez.
-- Veriler uygulamanın özel depolama alanında (`getFilesDir()/notecraft/`) düz
-  JSON dosyaları olarak tutulur; biçim belgeleri `docs/` altındadır.
-
-## Gizlilik yaklaşımı
-
-- Uygulama Android izinlerinden **hiçbirini istemez** (INTERNET dahil); ağ
-  bağlantısı kuran kod yoktur. Bağlantı blokları yalnızca kullanıcının tarayıcısını
-  açar (`ACTION_VIEW`).
-- Üçüncü taraf SDK, analiz/telemetri/reklam kütüphanesi içermez (projede hiç
-  harici bağımlılık yoktur).
-- Tüm veriler uygulamanın özel, cihaz içi depolama alanındadır; `allowBackup=false`
-  ile sistem yedeklerine dahil edilmez.
-- Kaynak kodda API anahtarı, parola veya kişisel bilgi bulunmadığı bağımsız
-  taramayla doğrulanmıştır.
-
-## Bilinen sınırlamalar
-
-- Android 15/16'da kenardan kenara ekran (edge-to-edge) boşluk yönetimi tam değildir.
-- Tahmin edici geri hareket (predictive back) için modern callback kullanılmaz;
-  klasik `onBackPressed` çalışır.
-- Yazım denetimi kural tabanlıdır; sözlük/nöral model içermez.
-- Proje Gradle/Android Studio proje yapısı değildir; kendi derleme betiğiyle üretilir.
-- Dahili klasör/tanımlayıcı adları (veri klasörü `notecraft/`, yedek formatı
-  `notecraft-backup-v1`) uyumluluk için eski adını korur; kullanıcıya görünmez.
-
-## Projenin Hikâyesi
-
-MINE Note, günlük hayatta ihtiyaç duyulan pratik, hafif ve kullanıcı odaklı bir
-not uygulaması fikrinden doğdu. Proje sahibi ürün fikrini, özellik
-gereksinimlerini ve geliştirme yönünü belirledi; kodlama, düzenleme, teknik
-geliştirme ve inceleme süreçlerinde [Buddy](https://github.com/ghorbelhamdi/buddy-android)
-uygulaması içinde çalışan **AI agent ekipleri** görev aldı.
-
-Geliştirme, bir lider ajan ve uzmanlaşmış çalışan ajanlardan oluşan ekiplerle,
-görev paylaşımına dayalı olarak yürütüldü: gereksinim analizi ve görev dağıtımı
-lider ajanda, Android altyapısı ve editör bileşenleri farklı ajanlarda, denetim
-ve test raporları ayrı bir ajandaydı. Her sürüm cihazda derlenip kuruldu;
-özellikler yalnızca gerçekten çalıştığı ölçüde raporlandı.
-
-Amaç; çevrimdışı çalışabilen, az kaynak tüketen, gereksiz bağımlılıklardan
-uzak ve kullanıcının verisini kendi cihazında tutan bir Android uygulaması
-oluşturmaktı. AI kullanımı projenin bir parçasıdır ve açıkça belirtilir.
-
-## Lisans
-
-Bu proje **GPL-3.0** ile lisanslanmıştır — bkz. [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE).

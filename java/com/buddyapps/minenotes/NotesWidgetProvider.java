@@ -71,11 +71,13 @@ public class NotesWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] appWidgetIds) {
+        I18n.init(ctx);
         if (appWidgetIds == null) return;
         for (int id : appWidgetIds) updateOne(ctx, mgr, id);
     }
 
     private static void updateOne(Context ctx, AppWidgetManager mgr, int widgetId) {
+        I18n.init(ctx);
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_notes);
         Store store = null;
         try { store = new Store(ctx); } catch (Exception ignored) {}
@@ -87,9 +89,9 @@ public class NotesWidgetProvider extends AppWidgetProvider {
                 Models.NoteDoc doc = store.loadNote(noteId);
                 if (doc == null || doc.meta.deletedAt > 0L) continue;
                 String title = doc.meta.title == null || doc.meta.title.trim().isEmpty()
-                        ? "Adsız not" : doc.meta.title;
+                        ? I18n.t("Adsız not") : doc.meta.title;
                 String sub = doc.meta.preview == null || doc.meta.preview.trim().isEmpty()
-                        ? "(boş not)" : doc.meta.preview;
+                        ? I18n.t("(boş not)") : doc.meta.preview;
                 RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
                 row.setTextViewText(R.id.row_title, title);
                 row.setTextViewText(R.id.row_sub, sub);
@@ -105,8 +107,8 @@ public class NotesWidgetProvider extends AppWidgetProvider {
         }
         if (shown == 0) {
             RemoteViews row = new RemoteViews(ctx.getPackageName(), R.layout.widget_row);
-            row.setTextViewText(R.id.row_title, "Seçili not yok");
-            row.setTextViewText(R.id.row_sub, "Bir not açıp 'Widget'a ekle' deyin");
+            row.setTextViewText(R.id.row_title, I18n.t("Seçili not yok"));
+            row.setTextViewText(R.id.row_sub, I18n.t("Bir not açıp 'Widget'a ekle' deyin"));
             views.addView(R.id.widget_root, row);
         }
         mgr.updateAppWidget(widgetId, views);

@@ -17,7 +17,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.WindowInsetsController;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -376,17 +375,10 @@ public final class Ui {
             rootView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets insets) {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        android.graphics.Insets sys = insets.getInsets(
-                                android.view.WindowInsets.Type.systemBars()
-                                        | android.view.WindowInsets.Type.ime());
-                        v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
-                    } else {
-                        v.setPadding(insets.getSystemWindowInsetLeft(),
-                                insets.getSystemWindowInsetTop(),
-                                insets.getSystemWindowInsetRight(),
-                                insets.getSystemWindowInsetBottom());
-                    }
+                    v.setPadding(insets.getSystemWindowInsetLeft(),
+                            insets.getSystemWindowInsetTop(),
+                            insets.getSystemWindowInsetRight(),
+                            insets.getSystemWindowInsetBottom());
                     return insets;
                 }
             });
@@ -404,24 +396,15 @@ public final class Ui {
         window.setNavigationBarColor(p.surfaceContainer);
 
         View decor = window.getDecorView();
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController ctrl = decor.getWindowInsetsController();
-            if (ctrl != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                ctrl.setSystemBarsAppearance(dark ? 0 : mask, mask);
-            }
+        int flags = decor.getSystemUiVisibility();
+        int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        if (dark) {
+            flags &= ~lightFlags;
         } else {
-            int flags = decor.getSystemUiVisibility();
-            int lightFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-                    | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            if (dark) {
-                flags &= ~lightFlags;
-            } else {
-                flags |= lightFlags;
-            }
-            decor.setSystemUiVisibility(flags);
+            flags |= lightFlags;
         }
+        decor.setSystemUiVisibility(flags);
     }
 
     // --- Dimensions & layout params ---
